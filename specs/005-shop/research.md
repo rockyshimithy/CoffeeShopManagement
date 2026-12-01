@@ -75,6 +75,11 @@ look like a stocked item to every later read. Keeping the conditional update
 `current_stock__gte=quantity` inside the helper is what makes an overdraw impossible under
 concurrency.
 
+The refusal is explicit. A sale with no row, or with a row below the requested quantity, raises
+the overdraw error, which the view reports as 409, so a failed checkout leaves no row, no event,
+and no order. Only a delivery and a count may bring a pool into existence, and the flag is stated
+at each call site rather than defaulted.
+
 **Alternatives considered**: `apply_online_sale` writing its own update (two implementations of
 the only rule that matters); the seeder and staff path sharing a flag on the public function
 (widens the staff surface for a shop concern).
