@@ -13,7 +13,7 @@ store reach), R19 (retry budget), and `specs/004-inventory-insight/research.md` 
 
 **Decision**: `apps.commerce` holds `Order`, `OrderItem`, `create_order`, `list_orders`, and the
 staff order list route. `apps.shop` holds the pages, the public JSON, the serializers, templates,
-static files, and the seed command.
+static files, and the populate command.
 
 **Rationale**: MACRO decision 32. `commerce` is a context, so it owns models and services and
 exposes its own routes. `shop` is the Shop surface, so it owns presentation and the anonymous
@@ -81,7 +81,7 @@ and no order. Only a delivery and a count may bring a pool into existence, and t
 at each call site rather than defaulted.
 
 **Alternatives considered**: `apply_online_sale` writing its own update (two implementations of
-the only rule that matters); the seeder and staff path sharing a flag on the public function
+the only rule that matters); the populate command and the staff path sharing a flag on the public function
 (widens the staff surface for a shop concern).
 
 ## R5. The reference is random, generated once, and unique by index
@@ -174,9 +174,10 @@ join. `StockEvent` stays append only and unchanged.
 and M3's feed would still need a join to show anything); no link at all (the exit criterion's
 "visible" would be satisfied only by coincidence of timing).
 
-## R11. The demo catalogue is seeded through services, from one command
+## R11. The demo data is populated through services, from one command
 
-**Decision**: `shop/management/commands/seed_shop.py` creates products through a new
+**Decision**: `shop/management/commands/populate_shop.py` creates the two demo stores through
+`stores.services.create_store`, products through a new
 `catalog.services.create_product`, and records stock through the existing
 `inventory.services.record_movement` with an ADMIN actor named on the command line.
 

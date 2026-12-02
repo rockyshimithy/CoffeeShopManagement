@@ -99,6 +99,17 @@ def make_product(db):
 
 
 @pytest.fixture
+def make_shop_product(make_product):
+    def _make(**fields):
+        fields.setdefault("price", Decimal("2.50"))
+        fields.setdefault("sellable", True)
+        fields.setdefault("image", "shop/img/placeholder.png")
+        return make_product(**fields)
+
+    return _make
+
+
+@pytest.fixture
 def make_stock(db, make_product, make_store):
     def _make(
         product=None, pool_type=Pool.BRANCH, store=None, current_stock=0, **extra
@@ -111,6 +122,19 @@ def make_stock(db, make_product, make_store):
             store=store,
             current_stock=current_stock,
             **extra,
+        )
+
+    return _make
+
+
+@pytest.fixture
+def make_online_stock(db):
+    def _make(product, amount):
+        return Stock.objects.create(
+            product=product,
+            pool_type=Pool.ONLINE,
+            store=None,
+            current_stock=Decimal(amount),
         )
 
     return _make

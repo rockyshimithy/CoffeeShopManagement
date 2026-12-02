@@ -48,7 +48,7 @@ def admin(make_user):
     return make_user(role=User.Role.ADMIN)
 
 
-def seed(make_stock, make_event, store=None, quantity="1", at=START):
+def record_waste(make_stock, make_event, store=None, quantity="1", at=START):
     """One waste event, which both reads return. ``store=None`` is the online pool."""
     pool = Pool.ONLINE if store is None else Pool.BRANCH
     stock = make_stock(pool_type=pool, store=store)
@@ -63,8 +63,8 @@ def ids(body) -> list[str]:
 def test_manager_in_store_a_sees_nothing_from_store_b(
     as_user, manager, make_stock, make_event, downtown, uptown
 ):
-    _, downtown_event = seed(make_stock, make_event, downtown)
-    seed(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
+    _, downtown_event = record_waste(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
     client = as_user(manager)
 
     waste = client.get(REPORT, WINDOW).json()
@@ -78,8 +78,8 @@ def test_manager_in_store_a_sees_nothing_from_store_b(
 def test_naming_store_b_is_403_with_no_rows(
     as_user, manager, make_stock, make_event, downtown, uptown
 ):
-    seed(make_stock, make_event, downtown)
-    seed(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
+    record_waste(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
     client = as_user(manager)
 
     reports = [
@@ -95,9 +95,9 @@ def test_naming_store_b_is_403_with_no_rows(
 def test_regional_with_no_store_sees_assignments_plus_online(
     as_user, regional, make_stock, make_event, downtown, uptown
 ):
-    seed(make_stock, make_event, downtown)
-    seed(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
-    seed(make_stock, make_event, None, at=START + timedelta(seconds=2))
+    record_waste(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
+    record_waste(make_stock, make_event, None, at=START + timedelta(seconds=2))
     client = as_user(regional)
 
     waste = client.get(REPORT, WINDOW).json()
@@ -112,8 +112,8 @@ def test_regional_with_no_store_sees_assignments_plus_online(
 def test_manager_never_sees_the_online_pool(
     as_user, manager, make_stock, make_event, downtown, uptown
 ):
-    seed(make_stock, make_event, downtown)
-    seed(make_stock, make_event, None, at=START + timedelta(seconds=1))
+    record_waste(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, None, at=START + timedelta(seconds=1))
     client = as_user(manager)
 
     waste = client.get(REPORT, WINDOW).json()
@@ -127,8 +127,8 @@ def test_manager_never_sees_the_online_pool(
 def test_naming_a_store_excludes_online_even_for_admin(
     as_user, admin, make_stock, make_event, downtown
 ):
-    seed(make_stock, make_event, downtown)
-    seed(make_stock, make_event, None, at=START + timedelta(seconds=1))
+    record_waste(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, None, at=START + timedelta(seconds=1))
     client = as_user(admin)
 
     waste = client.get(REPORT, {**WINDOW, "store": str(downtown.pk)}).json()
@@ -140,7 +140,7 @@ def test_naming_a_store_excludes_online_even_for_admin(
 
 
 def test_online_row_renders_nulls(as_user, admin, make_stock, make_event):
-    seed(make_stock, make_event, None)
+    record_waste(make_stock, make_event, None)
 
     row = as_user(admin).get(FEED).json()["results"][0]
 
@@ -157,8 +157,8 @@ def test_unauthenticated_is_401_on_both_routes(api_client):
 def test_deleting_a_store_removes_its_rows_and_events(
     as_user, admin, make_stock, make_event, downtown, uptown
 ):
-    seed(make_stock, make_event, downtown)
-    seed(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
+    record_waste(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, uptown, at=START + timedelta(seconds=1))
 
     Store.objects.filter(pk=uptown.pk).delete()
 
@@ -176,7 +176,7 @@ def test_deleting_a_store_removes_its_rows_and_events(
 def test_every_role_gets_200_on_both_routes(
     as_user, make_user, make_stock, make_event, downtown, role
 ):
-    seed(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, downtown)
     client = as_user(make_user(role=role, stores=[downtown]))
 
     assert client.get(REPORT, WINDOW).status_code == 200
@@ -186,7 +186,7 @@ def test_every_role_gets_200_on_both_routes(
 def test_role_gate_exists(
     as_user, admin, make_stock, make_event, downtown, monkeypatch
 ):
-    seed(make_stock, make_event, downtown)
+    record_waste(make_stock, make_event, downtown)
     client = as_user(admin)
     monkeypatch.setitem(ROLE_ACTIONS, "stock.read", set())
 

@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  tests:
+    runs-on: ubuntu-24.04
+    services:
+      mongo:
+        image: mongo:8.0
+        options: >-
+          --replSet rs0
+          --publish 27017:27017
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Initiate the single node replica set
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            if docker exec "${{ job.services.mongo.id }}" mongosh --quiet \
+              --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -q true; then
+              echo "replica set primary is ready"
+              exit 0
+            fi
+            docker exec "${{ job.services.mongo.id }}" mongosh --quiet \
+              --eval 'try { rs.initiate({_id: "rs0", members: [{_id: 0, host: "127.0.0.1:27017"}]}) } catch (e) {}' \
+              || true
+            sleep 2
+          done
+          echo "replica set did not become writable" >&2
+          exit 1
+      - run: uv run pytest
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/?directConnection=true

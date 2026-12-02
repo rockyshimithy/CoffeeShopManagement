@@ -166,7 +166,7 @@ chain is approved and its exit criteria hold.
 | M3 Inventory insight | Waste report and activity feed | A manager picks a date range and sees every waste event across items in their store, plus the last 20 stock changes as one timeline |
 | M4 Shop | Browse, search, item page, cart, fake checkout, plus the site shell: landing page, navigation, footer, and a locations page reading the public store list | A visitor finds an item, adds two, checks out, and the order plus the online stock change are visible |
 | M5 3D cafe | Walkable static scene that sells the brand and routes visitors to the other two surfaces | A visitor walks in, triggers the shop link, and triggers the management login. Verified with a manual checklist, not tests |
-| M6 Portfolio polish | Seed data, README rewritten, screenshots, demo notes | A stranger understands the project from the README in under two minutes |
+| M6 Portfolio polish | Demo data, README rewritten, screenshots, demo notes | A stranger understands the project from the README in under two minutes |
 
 M3 is the milestone that makes decision 18 necessary. Without a screen that reads events
 across items, embedded arrays would have been the simpler choice.

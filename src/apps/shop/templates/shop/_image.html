@@ -1,0 +1,13 @@
+{% load static %}{% if item.image %}{% if item.image|slice:":4" == "http" %}<img
+  class="item-image"
+  src="{{ item.image }}"
+  alt="{{ item.name }}"
+>{% else %}{% static item.image as image_url %}<img
+  class="item-image"
+  src="{{ image_url }}"
+  alt="{{ item.name }}"
+>{% endif %}{% else %}{% static 'shop/img/placeholder.png' as placeholder %}<img
+  class="item-image"
+  src="{{ placeholder }}"
+  alt="{{ item.name }}"
+>{% endif %}

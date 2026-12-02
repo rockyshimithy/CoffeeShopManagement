@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}The Coffee Shop{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'shop/site.css' %}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-name" href="/">The Coffee Shop</a>
+      <nav class="site-nav">
+        <a href="/shop/">Shop</a>
+        <a href="/locations/">Locations</a>
+        <a class="cart-link" href="/cart/">Cart <span data-cart-count>0</span></a>
+      </nav>
+    </header>
+    <main class="site-main">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <p>A demo shop. No payments, no accounts, no email.</p>
+    </footer>
+    <script src="{% static 'shop/cart.js' %}" defer></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

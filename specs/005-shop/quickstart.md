@@ -34,17 +34,17 @@ other app reports work.
 
 ## 3. Create the staff actor
 
-The seeder writes stock through the real write path, and the online pool is reachable only by an
+The command writes stock through the real write path, and the online pool is reachable only by an
 actor whose assignments cover every store, so an admin is required.
 
 ```bash
 make admin EMAIL=owner@example.com PASSWORD=change-me-now
 ```
 
-## 4. Seed the demo catalogue
+## 4. Populate the demo database
 
 ```bash
-uv run python src/manage.py seed_shop --email owner@example.com
+uv run python src/manage.py populate_shop --email owner@example.com
 ```
 
 Expected: it reports the number of items created and the online quantity it recorded for each.

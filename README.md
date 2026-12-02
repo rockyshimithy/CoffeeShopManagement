@@ -1,91 +1,141 @@
-# Employee Management
-This is a CRUD (Create, Read, Update, Delete) application for managing employees, developed with Python 3.6, Django, and Django Rest Framework. It uses SQLite as a database.
+# Coffee Shop Management
 
-## Technologies Used
-- **Python**: 3.6
-- **Django**: 2.2.19
-- **Django Rest Framework**: 3.11.2
-- **SQLite**: 3.31.1
+A modular monolith for a small coffee shop chain: staff accounts with store scope, a shift
+schedule, a stock ledger with movements and counts, a waste report and an activity feed, and a
+public shop that sells from the online pool.
 
-## Prerequisites
-Before you begin, ensure you have the following installed:
-- `pyenv` or `virtualenv` (for managing Python environments)
+## Stack
 
-## Installation and Setup
+- Python 3.12, Django 6.1.3, `django-mongodb-backend` 6.1.0, MongoDB 8.0
+- Django REST Framework for the JSON API, `django-filter`, `django-cors-headers`
+- Server rendered pages with plain JavaScript. No SPA framework and no build step
+- `pytest` with `pytest-django` against the Compose MongoDB, `ruff` for lint and format
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/rockyshimithy/EmployeeManagement.git
-cd EmployeeManagement
+## Layout
+
+```text
+src/apps/identity      accounts, roles, store assignments
+src/apps/stores        stores
+src/apps/workforce     employees and shifts
+src/apps/catalog       products
+src/apps/inventory     stock rows and the stock ledger
+src/apps/commerce      orders
+src/apps/shop          the public shop, its pages, and /api/public/
+src/core               settings, urls, pager, transactions, shared fields
+tests/                 the suite
+specs/                 the spec chain, 001-foundation to 005-shop
+docs/MACRO.md          cross milestone decisions
+docs/GLOSSARY.md       the words this project uses in one sense
 ```
 
-### 2. Set up the Python environment and install dependencies
-It is recommended to use `pyenv` or `virtualenv` to create a virtual environment.
+A context never imports another context's models. Reads and writes cross through the owning
+context's `services.py`, so the dependency arrow points one way.
+
+## Requirements
+
+- Docker and Docker Compose
+- `uv`, see https://docs.astral.sh/uv/
+
+## Setup
 
 ```bash
-# Example with pyenv
-pyenv install 3.6.15 # or any 3.6.x version
-pyenv local 3.6.15
-python -m venv venv
-source venv/bin/activate
+docker compose up -d mongo
+uv sync
+uv run python src/manage.py migrate
 ```
 
-Install the dependencies:
+MongoDB runs from `docker-compose.yml` as a single node replica set. The checkout needs a
+transaction, so a standalone `mongod` will not do.
+
+## Run
+
 ```bash
-make requirements
-make requirements_dev
+make run
 ```
 
-### 3. Database Migrations
-Apply database migrations:
+The API and the shop are served on `http://127.0.0.1:8000`.
+
+## Create the first admin
+
+The command records stock through the real write path, and the online pool is reachable only by
+an account whose store assignments cover every store, so an admin is required.
+
 ```bash
-make migrate_db
+make admin EMAIL=owner@example.com PASSWORD=change-me-now
 ```
 
-### 4. Create a Superuser (Optional)
-To access the Django admin interface, create a superuser:
+If `make` is not installed on the host, the same target is:
+
 ```bash
-make superuser
+uv run python src/manage.py create_admin --email owner@example.com --password change-me-now
 ```
 
-### 5. Run the Development Server
+## The shop
+
+The public shop is server rendered and needs no account.
+
+| Path | What it is |
+|---|---|
+| `/` | Landing page |
+| `/shop/` | Catalogue and search, `?q=` |
+| `/shop/<id>/` | One item |
+| `/cart/` | Cart, held in the browser |
+| `/checkout/` | The order form |
+| `/order/<reference>/` | Confirmation |
+| `/locations/` | Stores, addresses, and postal codes |
+
+The cart lives in the browser under the versioned key `shop.cart.v1` and holds item ids and
+whole quantities only. Prices and availability always come from the server through
+`/api/public/cart/`. An order changes only the online stock pool, never a branch pool, and each
+sale event's note carries its order reference.
+
+## Populate the demo database
+
+The command writes through the same services the staff API uses, so a second run reports the same
+catalogue and adds nothing.
+
 ```bash
-make runserver
+uv run python src/manage.py populate_shop --email owner@example.com
 ```
 
-The application will be available at `http://127.0.0.1:8000/`.
+## Images
 
-## API Endpoints
+An item's image is a location supplied by staff, never an upload: either a path relative to the
+app static files, such as `shop/img/ethiopia-guji.png`, or an absolute `http(s)` URL. A blank
+value renders the bundled placeholder.
 
-The following endpoints are available:
+## Staff API
 
-### List all employees
+The base path is `/api/`. A missing session is 401, a role refusal is 403, and a store refusal is
+403. Every list is paged with `page` and `page_size` up to 100.
+
+| Route | What it does |
+|---|---|
+| `/api/auth/login/` | Start a session |
+| `/api/auth/logout/` | End the session |
+| `/api/auth/me/` | The signed in account |
+| `/api/accounts/` | Accounts, scoped by role and store |
+| `/api/employees/` | Employee profiles |
+| `/api/stores/` | Stores |
+| `/api/products/` | Catalogue |
+| `/api/shifts/` | The schedule |
+| `/api/stock/` | Stock rows, scoped by store and pool |
+| `/api/stock/movements/` | Record a delivery, a sale, or waste |
+| `/api/stock/counts/` | Record a count |
+| `/api/stock/low/` | Rows below their product's threshold |
+| `/api/stock/activity/` | Every change in scope, newest first |
+| `/api/stock/waste/` | Waste report with per item totals |
+| `/api/orders/` | The staff order list, newest first |
+
+The public JSON sits under `/api/public/`: products, cart, orders, and stores. Every public view
+allows an anonymous caller and carries no session.
+
+## Checks
+
 ```bash
-curl -X GET http://127.0.0.1:8000/employees/
+uv run pytest
+make lint
 ```
 
-### Retrieve a specific employee
-```bash
-curl -X GET http://127.0.0.1:8000/employee/<id>/
-```
-
-### Create a new employee
-```bash
-curl -X POST -H "Content-Type: application/json" -d '{"name": "John Doe", "email": "john.doe@example.com", "department": "IT"}' http://127.0.0.1:8000/employees/
-```
-
-### Update an existing employee
-```bash
-curl -X PUT -H "Content-Type: application/json" -d '{"name": "Jane Doe", "email": "jane.doe@example.com", "department": "HR"}' http://127.0.0.1:8000/employee/<id>/
-```
-
-### Delete an employee
-```bash
-curl -X DELETE http://127.0.0.1:8000/employee/<id>/
-```
-
-## Running Tests
-To run the unit tests:
-```bash
-make unit
-```
+CI runs from `.github/workflows/ci.yml`: `lint` on `ubuntu-slim`, and `tests` on `ubuntu-24.04`
+with a `mongo:8.0` service started as a replica set and initiated before the suite runs.

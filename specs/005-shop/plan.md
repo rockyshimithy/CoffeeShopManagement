@@ -13,7 +13,7 @@ this phase.
 
 Two new apps. `apps.commerce` is the context: `Order` with embedded `OrderItem` records, the
 checkout service, and a read only staff order list. `apps.shop` is the Shop surface: server
-rendered pages, the public JSON under `/api/public/`, templates, static files, and one seed
+rendered pages, the public JSON under `/api/public/`, templates, static files, and one populate
 command.
 
 No staff endpoint changes shape. The edits to existing apps are additive:
@@ -144,7 +144,7 @@ src/apps/shop/
 ├── views.py             # NEW: the seven pages
 ├── urls.py              # NEW: pages at the root, JSON under api/public/
 ├── management/commands/
-│   └── seed_shop.py     # NEW: demo catalogue and online stock
+│   └── populate_shop.py # NEW: demo stores, catalogue, and online stock
 ├── templates/shop/      # NEW: base.html, landing, list, item, cart, checkout, order, locations
 └── static/shop/         # NEW: site.css, cart.js, img/placeholder.png
 

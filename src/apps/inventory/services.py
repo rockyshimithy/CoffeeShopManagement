@@ -5,7 +5,9 @@
 update, and appends the event, so the two can never disagree (FR-024, I4).
 """
 
-from django.db import DatabaseError
+from decimal import Decimal
+
+from django.db import DatabaseError, connection
 from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 from django_mongodb_backend.transaction import atomic
@@ -57,6 +59,23 @@ class StockConflict(APIException):
     wait = 1  # DRF's exception handler renders this as Retry-After
     default_detail = CONFLICT
     default_code = "stock_conflict"
+
+
+class Overdraw(Exception):
+    """A line asked for more than the pool holds.
+
+    Each entry point answers in its own terms: a staff movement becomes a field
+    error, and a checkout becomes a 409 the visitor can retry.
+    """
+
+
+class StockShortage(APIException):
+    """The shop could not take one line. The order leaves no trace."""
+
+    status_code = 409
+    wait = 1  # DRF's exception handler renders this as Retry-After
+    default_detail = OVERDRAW
+    default_code = "stock_shortage"
 
 
 def stock_scope(queryset, actor, store_id=None):
@@ -142,6 +161,53 @@ def record_count(actor, data: dict) -> StockEvent:
     return _record(actor, kind=EventKind.COUNT, **serializer.validated_data)
 
 
+def apply_online_sale(lines, at, actor_id, actor_name, note) -> list:
+    """Write one SOLD movement per line, inside the caller's transaction.
+
+    ``lines`` is a sequence of ``(product_id, quantity)`` pairs. The caller owns
+    the transaction, so a refusal here aborts the order too. A missing row, or a
+    row that no longer holds the number, raises ``StockShortage`` and the shop
+    answers 409 (R4). A sale never creates a row: absence means zero (R6).
+    """
+    if not connection.in_atomic_block_mongo:
+        raise RuntimeError("apply_online_sale must run inside a transaction.")
+
+    instant = at or timezone.now()
+    events = []
+    try:
+        for product_id, quantity in lines:
+            row = _row_for(product_id, Pool.ONLINE, None, create_if_missing=False)
+            events.append(
+                _apply_line(
+                    row,
+                    movement_type=Movement.SOLD,
+                    quantity=Decimal(quantity),
+                    instant=instant,
+                    actor_id=actor_id,
+                    actor_name=actor_name,
+                    note=note,
+                )
+            )
+    except Overdraw as exc:
+        raise StockShortage() from exc
+    return events
+
+
+def online_quantities(product_ids) -> dict:
+    """``{product_id_hex: current_stock}`` for the online pool, in one query.
+
+    A product with no online row is absent from the answer, and every caller
+    reads absence as zero (R6).
+    """
+    ids = [product_id for product_id in product_ids if product_id is not None]
+    if not ids:
+        return {}
+    rows = Stock.objects.filter(
+        product_id__in=ids, pool_type=Pool.ONLINE, store_id=None
+    ).values_list("product_id", "current_stock")
+    return {str(product_id): quantity for product_id, quantity in rows}
+
+
 def _record(
     actor,
     *,
@@ -176,58 +242,118 @@ def _record(
 
     def operation():
         with atomic():
-            row = Stock.objects.filter(
-                product_id=product_id, pool_type=pool_type, store_id=store_id
-            ).first()
-            if row is None:
-                row = Stock.objects.create(
-                    product_id=product_id, pool_type=pool_type, store_id=store_id
-                )
-            stock_pk = row.pk
-
-            validate_instant(instant, row.last_count_at)
-
+            row = _row_for(product_id, pool_type, store_id, create_if_missing=True)
             if kind == EventKind.COUNT:
-                Stock.objects.filter(pk=stock_pk).update(
+                validate_instant(instant, row.last_count_at)
+                Stock.objects.filter(pk=row.pk).update(
                     current_stock=counted,
                     last_count=counted,
                     last_count_at=instant,
                     last_event_at=instant,
                 )
-            elif movement_type in SUBTRACTING:
-                updated = Stock.objects.filter(
-                    pk=stock_pk, current_stock__gte=quantity
-                ).update(
-                    current_stock=F("current_stock") - quantity,
-                    last_event_at=instant,
+                return _event(
+                    row,
+                    kind=kind,
+                    counted=counted,
+                    instant=instant,
+                    actor_id=actor.pk,
+                    actor_name=by_name,
+                    note=note,
                 )
-                if not updated:
-                    raise serializers.ValidationError({"quantity": [OVERDRAW]})
-            else:
-                Stock.objects.filter(pk=stock_pk).update(
-                    current_stock=F("current_stock") + quantity,
-                    last_event_at=instant,
-                )
-
-            return StockEvent.objects.create(
-                stock_id=stock_pk,
-                product_id=product_id,
-                pool_type=pool_type,
-                store_id=store_id,
-                kind=kind,
-                type=movement_type,
+            return _apply_line(
+                row,
+                movement_type=movement_type,
                 quantity=quantity,
-                counted=counted,
-                by_id=actor.pk,
-                by_name=by_name,
-                at=instant,
+                instant=instant,
+                actor_id=actor.pk,
+                actor_name=by_name,
                 note=note,
             )
 
     try:
         return retry_on_conflict(operation, attempts=STOCK_ATTEMPTS)
+    except Overdraw as exc:
+        raise serializers.ValidationError({"quantity": [OVERDRAW]}) from exc
     except DatabaseError as exc:
         raise StockConflict() from exc
+
+
+def _row_for(product_id, pool_type, store_id, *, create_if_missing) -> Stock:
+    """The row for one pool, created only where a delivery or a count may.
+
+    A sale never creates a row, because a zero row would then look stocked to
+    every later read (R4).
+    """
+    row = Stock.objects.filter(
+        product_id=product_id, pool_type=pool_type, store_id=store_id
+    ).first()
+    if row is not None:
+        return row
+    if not create_if_missing:
+        raise Overdraw
+    return Stock.objects.create(
+        product_id=product_id, pool_type=pool_type, store_id=store_id
+    )
+
+
+def _apply_line(
+    row, *, movement_type, quantity, instant, actor_id, actor_name, note
+) -> StockEvent:
+    """One movement on one row: the conditional update, then its event.
+
+    The subtraction is conditional on the row still holding the number, so two
+    writers cannot both spend it. Nothing is read into Python and saved.
+    """
+    validate_instant(instant, row.last_count_at)
+    if movement_type in SUBTRACTING:
+        updated = Stock.objects.filter(pk=row.pk, current_stock__gte=quantity).update(
+            current_stock=F("current_stock") - quantity, last_event_at=instant
+        )
+        if not updated:
+            raise Overdraw
+    else:
+        Stock.objects.filter(pk=row.pk).update(
+            current_stock=F("current_stock") + quantity, last_event_at=instant
+        )
+    return _event(
+        row,
+        kind=EventKind.MOVEMENT,
+        movement_type=movement_type,
+        quantity=quantity,
+        instant=instant,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        note=note,
+    )
+
+
+def _event(
+    row,
+    *,
+    kind,
+    movement_type=None,
+    quantity=None,
+    counted=None,
+    instant,
+    actor_id,
+    actor_name,
+    note,
+) -> StockEvent:
+    """One appended event for the row that a movement or a count just changed."""
+    return StockEvent.objects.create(
+        stock_id=row.pk,
+        product_id=row.product_id,
+        pool_type=row.pool_type,
+        store_id=row.store_id,
+        kind=kind,
+        type=movement_type,
+        quantity=quantity,
+        counted=counted,
+        by_id=actor_id,
+        by_name=actor_name,
+        at=instant,
+        note=note,
+    )
 
 
 def _display_name(actor) -> str:

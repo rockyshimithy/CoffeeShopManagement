@@ -1,0 +1,46 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Shop{% endblock %}
+
+{% block content %}
+  <h1>Shop</h1>
+
+  <form class="search" method="get" action="/shop/">
+    <label for="search">Search</label>
+    <input id="search" type="search" name="q" value="{{ q }}" maxlength="100">
+    <button type="submit">Search</button>
+  </form>
+
+  {% if items %}
+    <ul class="grid">
+      {% for item in items %}
+        <li class="card">
+          <a href="/shop/{{ item.id }}/">
+            {% include "shop/_image.html" with item=item %}
+            <h2>{{ item.name }}</h2>
+          </a>
+          <p class="price">{{ item.price }} per {{ item.unit }}</p>
+          {% if item.in_stock %}
+            <p class="badge">In stock</p>
+          {% else %}
+            <p class="badge sold-out">Sold out</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if page.has_other_pages %}
+      <nav class="pager">
+        {% if page.has_previous %}
+          <a href="?q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+          <a href="?q={{ q|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <p class="empty">Nothing matches that search.</p>
+  {% endif %}
+{% endblock %}

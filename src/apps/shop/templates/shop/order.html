@@ -1,0 +1,34 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Order {{ order.reference }}{% endblock %}
+
+{% block content %}
+  <h1>Order placed</h1>
+
+  <p>Reference <strong>{{ order.reference }}</strong></p>
+  <p>Placed {{ order.placed_at }}</p>
+
+  <table class="cart">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Unit price</th>
+        <th>Quantity</th>
+        <th>Line total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+        <tr>
+          <td>{{ line.name }}</td>
+          <td>{{ line.unit_price }}</td>
+          <td>{{ line.quantity }} {{ line.unit }}</td>
+          <td>{{ line.line_total }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="cart-total">Total: <strong>{{ total }}</strong></p>
+  <p><a href="/shop/">Back to the shop</a></p>
+{% endblock %}

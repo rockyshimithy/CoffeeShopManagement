@@ -38,6 +38,20 @@ def store_exists(store_id: ObjectId) -> bool:
     return Store.objects.filter(pk=store_id).exists()
 
 
+def store_named(name: str):
+    """The store with this exact name, for the populate command's rerun."""
+    return Store.objects.filter(name=name).first()
+
+
+def public_stores():
+    """Every store for the shop's locations page, alphabetical.
+
+    Only the name, the address, and the postal code leave through the public
+    serializer. No stock number and no staff field is reachable from here.
+    """
+    return Store.objects.order_by("name")
+
+
 def create_store(actor: User, data: dict) -> Store:
     """Create a store and give it to every regional manager.
 

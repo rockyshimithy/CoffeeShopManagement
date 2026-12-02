@@ -23,7 +23,7 @@ matter, and the add control stops at that number.
 first public read in the project, and it proves that an anonymous visitor can reach data that has
 until now been staff only.
 
-**Independent Test**: Seed five items, two of them sold out, one with no price, and one not
+**Independent Test**: Populate five items, two of them sold out, one with no price, and one not
 sellable. Read the list, search for a word that appears in one description, and open one item.
 Confirm the hidden item and the unpriced item never appear, and that the sold out items do appear
 with the right label.
@@ -62,7 +62,7 @@ online numbers for those items fall by exactly what was bought.
 **Why this priority**: This is the M4 exit criterion. It is also the first multi record write in
 the project, so it is where all or nothing has to be true.
 
-**Independent Test**: Seed one item with 5 online and one with 2. Add 2 of the first and 3 of the
+**Independent Test**: Populate one item with 5 online and one with 2. Add 2 of the first and 3 of the
 second, press checkout, and confirm the attempt fails, the cart is unchanged, the online numbers
 are still 5 and 2, the order count is zero, and no sale record exists. Reduce the second line to
 2, press checkout, and confirm one order exists whose lines match the cart, the online numbers are
@@ -287,7 +287,7 @@ is refused.
 ### Measurable Outcomes
 
 - **SC-001**: A visitor with no account reaches a confirmation page from a cold start in under
-  three minutes, measured by one manual run on the seeded catalogue.
+  three minutes, measured by one manual run on the populated catalogue.
 - **SC-002**: In the test suite, 100 percent of failed checkouts leave the order count, every
   online quantity, and every sale record exactly as they were before the attempt.
 - **SC-003**: In the test suite, 100 percent of successful checkouts produce exactly one order per
@@ -305,7 +305,7 @@ is refused.
 
 ## Assumptions
 
-- A demo catalogue will exist. The database is empty today, so seeding items, images, and online
+- A demo catalogue will exist. The database is empty today, so populating items, images, and online
   quantities is part of this work.
 - No payment provider, no customer account, no order history, and no email are in scope. The
   checkout is fake by design.

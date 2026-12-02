@@ -1,0 +1,45 @@
+{% extends "shop/base.html" %}
+
+{% block title %}{{ item.name }}{% endblock %}
+
+{% block content %}
+  <article class="item">
+    <div class="item-media">
+      {% include "shop/_image.html" with item=item %}
+    </div>
+
+    <div class="item-body">
+      <h1>{{ item.name }}</h1>
+      <p class="description">{{ item.description }}</p>
+      <p class="price">{{ item.price }} per {{ item.unit }}</p>
+
+      {% if not item.in_stock %}
+        <p class="availability sold-out">Sold out</p>
+      {% elif item.available < 99 %}
+        <p class="availability">Only {{ item.available }} left</p>
+      {% else %}
+        <p class="availability">In stock</p>
+      {% endif %}
+
+      <form class="add" data-add-form data-item="{{ item.id }}">
+        <label for="quantity">Quantity</label>
+        <input
+          id="quantity"
+          type="number"
+          name="quantity"
+          min="1"
+          max="{{ item.max_quantity }}"
+          value="1"
+          {% if not item.in_stock %}disabled{% endif %}
+        >
+        <button type="submit" {% if not item.in_stock %}disabled{% endif %}>
+          Add to cart
+        </button>
+      </form>
+
+      <p class="note" data-add-note hidden></p>
+
+      <p><a href="/shop/">Back to the shop</a></p>
+    </div>
+  </article>
+{% endblock %}

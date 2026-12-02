@@ -1,0 +1,29 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Cart{% endblock %}
+
+{% block content %}
+  <h1>Your cart</h1>
+
+  <p class="empty" data-cart-empty hidden>
+    Your cart is empty. <a href="/shop/">Browse the shop</a>.
+  </p>
+
+  <table class="cart" data-cart-table hidden>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Price</th>
+        <th>Quantity</th>
+        <th>Availability</th>
+        <th>Line total</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody data-cart-lines></tbody>
+  </table>
+
+  <p class="cart-total">Total: <strong data-cart-total>0.00</strong></p>
+  <p class="cart-error" data-cart-error hidden></p>
+  <p><a class="button" href="/checkout/" data-checkout-link hidden>Checkout</a></p>
+{% endblock %}

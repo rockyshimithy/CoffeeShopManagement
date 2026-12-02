@@ -122,6 +122,11 @@ def visible_accounts(actor: User) -> QuerySet[User]:
     return scoped.filter(Q(role__in=ACCOUNT_MANAGED_ROLES) | Q(pk=actor.pk))
 
 
+def active_account_by_email(email: str) -> User | None:
+    """Public read for the populate command: the active account with this address."""
+    return User.objects.filter(email=email, is_active=True).first()
+
+
 def employee_store_ids(employee_id: ObjectId) -> list[ObjectId] | None:
     """Public read for workforce: the stores one employee profile belongs to.
 
