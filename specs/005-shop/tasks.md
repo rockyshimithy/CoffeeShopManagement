@@ -158,9 +158,9 @@ session. Admin sees both newest first, barista is 403, anonymous is 401.
 
 ## Phase 7: Polish and cross cutting concerns
 
-- [ ] T036 Add `src/apps/shop/management/commands/populate_shop.py` taking `--email`, creating the two demo stores through `stores.services.create_store`, products through `catalog.services.create_product`, and stock through `inventory.services.record_movement` with that admin account, idempotent on a second run, reporting what it created (R11, quickstart step 4).
-- [ ] T037 Update `README.md` with the shop address, the populate command, and the note that images are locations supplied by staff.
-- [ ] T038 Run `uv run pytest` and confirm the pre existing count plus the new tests pass, then `uv run ruff check . && uv run ruff format --check .` and fix anything it reports.
+- [x] T036 Add `src/apps/shop/management/commands/populate_shop.py` taking `--email`, creating the two demo stores through `stores.services.create_store`, products through `catalog.services.create_product`, and stock through `inventory.services.record_movement` with that admin account, idempotent on a second run, reporting what it created (R11, quickstart step 4).
+- [x] T037 Update `README.md` with the shop address, the populate command, and the note that images are locations supplied by staff.
+- [x] T038 Run `uv run pytest` and confirm the pre existing count plus the new tests pass, then `uv run ruff check . && uv run ruff format --check .` and fix anything it reports. **Observed 2026-12-02: `343 passed in 317.18s`, exit 0, against a healthy `mongo:8.0` replica set. Ruff reported `All checks passed!` and `127 files already formatted`.**
 - [x] T039 Run `quickstart.md` end to end, including the all or nothing check and the two leak checks, and record the observed answers in this file. **Observed 2026-12-01 against a local server on the populated dev database:**
   - Pages `/`, `/shop/`, `/shop/?q=guji`, `/shop/?q=zzzz`, `/cart/`, `/checkout/`, `/locations/`: all 200.
   - Catalogue: Ceramic Mug, Decaf Colombia, Ethiopia Guji, House Blend, Kenya Nyeri, Paper Filters. Guji available 12, Decaf 0.

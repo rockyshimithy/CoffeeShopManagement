@@ -1,13 +1,14 @@
 # CoffeeShopManagement Constitution
 
 <!-- Sync Impact Report:
-Version change: 0.1.1 → 0.1.2
-Modified principles: none
-Modified invariants:
-  - I3. One Item Identity renamed to One Product Identity, so the invariant matches the
-    model name `Product` in src/apps/catalog. The rule itself is unchanged.
+Version change: 0.1.2 to 0.2.0
+Modified principles:
+  - 3. Strict Spec-Driven Development (SDD) Workflow: adds the two review gates, the reviewer
+    model separation, and the rule that a review report is part of the feature record.
+Modified invariants: none
 Other changes:
-  - Data Layer, Query rules: the stock event index on (item_id, at) becomes (product_id, at).
+  - docs/WORKFLOW.md added as the procedure this principle refers to.
+  - AGENTS.md added at the repository root for any agent working in this project.
 Added sections: none
 Removed sections: none
 Templates requiring updates: none
@@ -29,10 +30,18 @@ TODOs: None
 ### 3. Strict Spec-Driven Development (SDD) Workflow
 - No production code shall be written without an approved specification chain in `.specify/`.
 - The mandatory lifecycle for any feature is:
-  1. `Spec` (What to build & Acceptance criteria)
-  2. `Plan` (Architecture & Data model strategy)
-  3. `Tasks` (Implementation steps)
-  4. `Code` (Implementation execution)
+  1. `Spec` (What to build and the acceptance criteria)
+  2. `Clarify` (Ambiguity resolved before design)
+  3. `Plan` (Architecture and data model strategy, with `research.md`)
+  4. `Checklist` (Requirements quality)
+  5. `Tasks` (Implementation steps)
+  6. `Analyze` (Cross artifact review)
+  7. `Code` (Implementation execution)
+  8. `Converge` (Code checked against spec, plan, and tasks)
+- **Review Gates:** `analyze` MUST run on a complete `tasks.md` before any production code for that feature, and `converge` MUST run after `implement` and repeat until it reports Converged. An unresolved CRITICAL or HIGH finding blocks the next phase.
+- **Reviewer Separation:** The two review gates MUST run on a model other than the one that produced the feature, in a fresh session, with the repository as the only shared context. A review that inherits the builder's session does not satisfy this principle.
+- The review report is part of the feature record.
+- The exact commands, the phase owners, and the handoff checklist live in `docs/WORKFLOW.md`.
 
 ### 4. Code Quality & Tooling Standards
 - Dependency management is handled natively by `uv`.
@@ -92,4 +101,4 @@ the tests pass.
 - **Versioning Policy:** The Constitution version adheres to semantic versioning: MAJOR for backward-incompatible changes, MINOR for additions or significant expansions, and PATCH for clarifications or minor refinements.
 - **Compliance Review:** All code contributions and architectural decisions MUST be reviewed for compliance with these principles before integration.
 
-**Version**: 0.1.2 | **Ratified**: 2026-09-10 | **Last Amended**: 2026-11-26
+**Version**: 0.2.0 | **Ratified**: 2026-09-10 | **Last Amended**: 2026-12-02
