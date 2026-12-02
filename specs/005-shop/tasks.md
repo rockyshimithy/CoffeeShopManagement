@@ -243,3 +243,14 @@ Task: "Write tests/test_shop_concurrency.py (two visitors, last unit)"
   that was written too vaguely, and should be sent back to this file.
 - Do not commit or push from the agent. The Kyaor reviews and commits.
 - The baseline count recorded in T001 is the regression line for T038.
+
+---
+
+## Phase 8: Convergence
+
+Appended by `/speckit.converge` on 2026-12-02. Evidence and severity: `reviews/converge-2026-12-02.md`. HIGH first; no constitution violation found.
+
+- [ ] T041 Exclude sold out and over quantity lines from the cart order total in `src/apps/shop/static/shop/cart.js` (`buildRow` line 154, `fillCartTable` line 203), keeping each blocked line visible with its own line total, and verify in a browser that a sold out line leaves the order total unchanged, per FR-020 and US2/AC6 (partial)
+- [ ] T042 Name the subject of every checkout refusal, contract first. Update `specs/005-shop/contracts/api.md` POST refusal rows to the named forms: line position for the structural and unknown item cases, item name plus remaining count for a shortage, and a race sentence for the exhausted retry. Then in `src/apps/commerce/services.py`, name the line by its position in `_clean_lines` (duplicate and bad quantity only; empty and over 20 stay cart level) and in `_snapshot` (no catalogue name exists for an unresolvable item); catch `Overdraw` around the atomic block, read the online quantity for that product, and raise `StockShortage(f"{name}: only {available} left.")` so the 409 and `Retry-After: 1` are unchanged, and add a test asserting each message, per FR-024 and contracts/api.md POST refusals (partial)
+- [ ] T043 Answer 409 with `Retry-After: 1` when a checkout exhausts its three write conflict attempts, translating the raised `DatabaseError` in `src/apps/commerce/services.py` the way `inventory.services._record` does, answering the race sentence the contract names rather than a stock shortage, on both `src/apps/shop/api.py` and `src/apps/shop/views.py`, and add a test for the exhausted path, per contracts/api.md POST refusals (partial)
+- [ ] T044 Disable the checkout submit control after the first press in `src/apps/shop/static/shop/cart.js` (submit listener on `[data-checkout-form]`), per spec Assumptions (duplicate press) and MACRO decision 35 (missing)

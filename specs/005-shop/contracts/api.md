@@ -135,10 +135,16 @@ Refusals:
 
 | Case | Answer | Body |
 |---|---|---|
-| Empty list, more than 20 lines, duplicate id, quantity not a whole number from 1 to 99, malformed id | 400 | A field error naming the line |
-| An item is unknown, not sellable, or has no price | 400 | A field error naming the item |
-| A line has less online stock than requested | 409 | `{"detail": "There is not enough stock for this movement. Record a count first."}` plus `Retry-After: 1` |
-| The same attempt keeps losing a write conflict three times | 409 | Same detail, same header |
+| Empty list, or more than 20 lines | 400 | A cart level field error, naming no line |
+| Duplicate id, quantity not a whole number from 1 to 99, malformed id | 400 | A field error naming the line by its position in `items` |
+| An item is unknown, not sellable, or has no price | 400 | A field error naming the line by its position, because no catalogue name exists for it |
+| A line has less online stock than requested | 409 | `{"detail": "<item name>: only <n> left."}` plus `Retry-After: 1` |
+| The same attempt keeps losing a write conflict three times | 409 | `{"detail": "The shop could not place the order while stock was changing. Try again."}` plus `Retry-After: 1` |
+
+The 409 names the item and the remaining count because FR-024 requires the refusal to name the
+item. This differs on purpose from the staff stock wording in
+`specs/003-inventory-stock/contracts/api.md`, which addresses a stock keeper recording a
+movement and is not shown to a visitor.
 
 The order is all or nothing. Any 400 or 409 leaves the order count, every online quantity, and
 every stock event exactly as they were.
