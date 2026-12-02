@@ -170,7 +170,7 @@ session. Admin sees both newest first, barista is 403, anonymous is 401.
   - Quantity 99 against Filters: 409 with `Retry-After: 1`. Stock unchanged (Filters 1), order count still 1.
   - Leak greps: `low_stock_threshold` 0, `branch` 0.
   - Locations page: 200. The first run showed the empty state because the command created no stores; after the command was widened it lists Camden and Shoreditch with their addresses and postal codes. The populated case is also covered by `tests/test_shop_pages.py`.
-- [ ] T040 Push with human approval and confirm both CI jobs are green. If `tests` fails on the replica set init, fix the workflow rather than the suite.
+- [x] T040 Push with human approval and confirm both CI jobs are green. If `tests` fails on the replica set init, fix the workflow rather than the suite. **Done 2026-12-02:** pushed as three commits, `lint` and `tests` both green. The `tests` job needed two workflow fixes: a service container cannot pass `--replSet` to `docker create`, and `docker exec` had to wait for the published port before running `mongosh`, or the entrypoint's `chown` raced it and killed the container.
 
 ---
 
