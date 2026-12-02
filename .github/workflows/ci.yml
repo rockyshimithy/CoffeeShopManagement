@@ -40,6 +40,14 @@ jobs:
       - name: Initiate the replica set
         run: |
           set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null; then
+              exec 3>&-
+              echo "mongod is listening"
+              break
+            fi
+            sleep 1
+          done
           for attempt in $(seq 1 30); do
             if docker exec mongo mongosh --quiet \
               --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -q true; then
@@ -52,7 +60,8 @@ jobs:
             sleep 2
           done
           echo "replica set did not become writable" >&2
-          docker logs mongo
+          docker ps -a
+          docker logs mongo || true
           exit 1
       - run: uv run pytest
         env:
