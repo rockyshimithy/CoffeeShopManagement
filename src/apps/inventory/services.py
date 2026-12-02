@@ -64,9 +64,14 @@ class StockConflict(APIException):
 class Overdraw(Exception):
     """A line asked for more than the pool holds.
 
-    Each entry point answers in its own terms: a staff movement becomes a field
-    error, and a checkout becomes a 409 the visitor can retry.
+    Carries the id of the product whose line could not be applied, so the caller
+    can name it. Each entry point answers in its own terms: a staff movement
+    becomes a field error, and a checkout becomes a 409 the visitor can retry.
     """
+
+    def __init__(self, product_id=None):
+        super().__init__(str(product_id))
+        self.product_id = product_id
 
 
 class StockShortage(APIException):
@@ -166,30 +171,28 @@ def apply_online_sale(lines, at, actor_id, actor_name, note) -> list:
 
     ``lines`` is a sequence of ``(product_id, quantity)`` pairs. The caller owns
     the transaction, so a refusal here aborts the order too. A missing row, or a
-    row that no longer holds the number, raises ``StockShortage`` and the shop
-    answers 409 (R4). A sale never creates a row: absence means zero (R6).
+    row that no longer holds the number, raises ``Overdraw`` carrying the product
+    id, and the checkout answers 409 (R4). A sale never creates a row: absence
+    means zero (R6).
     """
     if not connection.in_atomic_block_mongo:
         raise RuntimeError("apply_online_sale must run inside a transaction.")
 
     instant = at or timezone.now()
     events = []
-    try:
-        for product_id, quantity in lines:
-            row = _row_for(product_id, Pool.ONLINE, None, create_if_missing=False)
-            events.append(
-                _apply_line(
-                    row,
-                    movement_type=Movement.SOLD,
-                    quantity=Decimal(quantity),
-                    instant=instant,
-                    actor_id=actor_id,
-                    actor_name=actor_name,
-                    note=note,
-                )
+    for product_id, quantity in lines:
+        row = _row_for(product_id, Pool.ONLINE, None, create_if_missing=False)
+        events.append(
+            _apply_line(
+                row,
+                movement_type=Movement.SOLD,
+                quantity=Decimal(quantity),
+                instant=instant,
+                actor_id=actor_id,
+                actor_name=actor_name,
+                note=note,
             )
-    except Overdraw as exc:
-        raise StockShortage() from exc
+        )
     return events
 
 
@@ -290,7 +293,7 @@ def _row_for(product_id, pool_type, store_id, *, create_if_missing) -> Stock:
     if row is not None:
         return row
     if not create_if_missing:
-        raise Overdraw
+        raise Overdraw(product_id)
     return Stock.objects.create(
         product_id=product_id, pool_type=pool_type, store_id=store_id
     )
@@ -310,7 +313,7 @@ def _apply_line(
             current_stock=F("current_stock") - quantity, last_event_at=instant
         )
         if not updated:
-            raise Overdraw
+            raise Overdraw(row.product_id)
     else:
         Stock.objects.filter(pk=row.pk).update(
             current_stock=F("current_stock") + quantity, last_event_at=instant

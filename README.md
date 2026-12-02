@@ -49,11 +49,25 @@ transaction, so a standalone `mongod` will not do.
 
 ## Run
 
+For development, with debug details and automatic reload:
+
 ```bash
-make run
+make run-dev
 ```
 
-The API and the shop are served on `http://127.0.0.1:8000`.
+For a production settings smoke test, with debug turned off:
+
+```bash
+make run-prod
+```
+
+Both serve on `http://127.0.0.1:8000`. `make dev` and `make prod` are short aliases for the
+same two targets.
+
+`make run-prod` passes `--insecure` to `runserver`, which keeps the static files served while
+`DEBUG` is off. The flag is for testing only. `runserver` is not a production server: a real
+deployment needs a WSGI server and a static file strategy, which is tracked as its own feature
+in `specs/006-deployment/`.
 
 ## Create the first admin
 

@@ -22,6 +22,11 @@ a {
   color: var(--accent);
 }
 
+/* The HTML hidden attribute must win over any class that sets display. */
+[hidden] {
+  display: none !important;
+}
+
 .site-header {
   display: flex;
   flex-wrap: wrap;

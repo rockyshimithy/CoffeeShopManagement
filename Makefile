@@ -6,7 +6,8 @@ help:
 	@echo 'Usage:                                                        '
 	@echo '    make clean              Remove python compiled files      '
 	@echo '    make lint               Run ruff check and format check     '
-	@echo '    make run                Run the API on 0.0.0.0:8000             '
+	@echo '    make run-dev            Run the dev server on 0.0.0.0:8000 with DEBUG on'
+	@echo '    make run-prod           Run with DEBUG off and static served (testing only)'
 	@echo '    make test               Run the whole test suite               '
 	@echo '    make migrate            Apply migrations to MongoDB           '
 	@echo '    make admin              Create the first admin, needs EMAIL and PASSWORD'
@@ -19,14 +20,17 @@ help:
 	@echo '                                                              '
 
 
-.PHONY: clean clean-pyc lint run test migrate admin
+.PHONY: clean clean-pyc lint run-dev run-prod test migrate admin
 
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
 
 run:
-	uv run python src/manage.py runserver 0.0.0.0:8000
+	DEBUG=True uv run python src/manage.py runserver 0.0.0.0:8000
+
+run-prod:
+	DEBUG=False uv run python src/manage.py runserver 0.0.0.0:8000 --insecure
 
 test:
 	uv run pytest
@@ -74,4 +78,3 @@ clean: clean-pyc
 
 # runserver:
 # 	python manage.py runserver
-

@@ -135,11 +135,14 @@ Refusals:
 
 | Case | Answer | Body |
 |---|---|---|
-| Empty list, or more than 20 lines | 400 | A cart level field error, naming no line |
-| Duplicate id, quantity not a whole number from 1 to 99, malformed id | 400 | A field error naming the line by its position in `items` |
-| An item is unknown, not sellable, or has no price | 400 | A field error naming the line by its position, because no catalogue name exists for it |
+| Empty list, or more than 20 lines | 400 | `{"items": ["<cart level message>"]}`, naming no line |
+| Duplicate id, or a whole quantity outside 1 to 99 | 400 | `{"items": ["Line <n>: <reason>"]}` |
+| A malformed id, or a fractional quantity | 400 | `{"items": [{"<field>": ["<reason>"]}]}`, keyed by the line's index in the list |
+| An item is unknown, not sellable, or has no price | 400 | `{"items": ["Line <n>: this item is no longer on sale."]}` |
 | A line has less online stock than requested | 409 | `{"detail": "<item name>: only <n> left."}` plus `Retry-After: 1` |
 | The same attempt keeps losing a write conflict three times | 409 | `{"detail": "The shop could not place the order while stock was changing. Try again."}` plus `Retry-After: 1` |
+
+The checkout page re-renders the same messages and forwards the same `Retry-After` header.
 
 The 409 names the item and the remaining count because FR-024 requires the refusal to name the
 item. This differs on purpose from the staff stock wording in

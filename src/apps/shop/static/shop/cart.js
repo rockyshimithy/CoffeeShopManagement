@@ -200,14 +200,15 @@ async function fillCartTable() {
     const built = buildRow(entry);
     body.append(built.row);
     blocked = blocked || built.blocked;
-    total += built.total;
+    /* A blocked line keeps its own total, but never joins the order total. */
+    if (!built.blocked) total += built.total;
   });
 
   if (totalNode) totalNode.textContent = money(total);
   if (submit) submit.disabled = blocked;
   if (link) link.hidden = blocked;
   if (blocked && error) {
-    error.textContent = "Some lines cannot be ordered. Change or remove them.";
+    error.textContent = "Some products cannot be ordered. Change or remove them.";
     error.hidden = false;
   } else if (error) {
     error.hidden = true;
@@ -255,9 +256,20 @@ function wireTable() {
   });
 }
 
+/* A second press while the first POST is in flight would place a second order. */
+function wireCheckoutForm() {
+  const form = document.querySelector("[data-checkout-form]");
+  if (!form) return;
+  form.addEventListener("submit", () => {
+    const submit = form.querySelector("[data-checkout-submit]");
+    if (submit) submit.disabled = true;
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   renderBadge();
   wireAddForm();
   wireTable();
+  wireCheckoutForm();
   fillCartTable();
 });

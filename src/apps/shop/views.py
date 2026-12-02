@@ -99,12 +99,15 @@ def checkout_page(request):
         write.is_valid(raise_exception=True)
         order = create_order(write.validated_data["items"])
     except APIException as exc:
-        return render(
+        response = render(
             request,
             "shop/checkout.html",
             {"messages": _messages(exc.detail)},
             status=exc.status_code,
         )
+        if getattr(exc, "wait", None):
+            response["Retry-After"] = str(exc.wait)
+        return response
     return redirect("shop:order", reference=order.reference)
 
 

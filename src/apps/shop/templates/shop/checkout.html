@@ -31,7 +31,7 @@
   <form method="post" action="/checkout/" data-checkout-form>
     {% csrf_token %}
     <input type="hidden" name="items" value="[]" data-cart-items>
-    <button type="submit" data-checkout-submit disabled>Place order</button>
+    <button type="submit" class="button" data-checkout-submit disabled>Place order</button>
   </form>
 
   <p class="note">A demo shop: no payment is taken and no email is sent.</p>

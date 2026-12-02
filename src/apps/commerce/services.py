@@ -9,14 +9,20 @@ import secrets
 from decimal import Decimal
 
 from bson import ObjectId
-from django.db import IntegrityError
+from django.db import DatabaseError, IntegrityError
 from django.http import Http404
 from django.utils import timezone
 from django_mongodb_backend.transaction import atomic
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 
 from apps.catalog.services import products_for_sale
-from apps.inventory.services import apply_online_sale
+from apps.inventory.services import (
+    Overdraw,
+    StockShortage,
+    apply_online_sale,
+    online_quantities,
+)
 from core.transactions import retry_on_conflict
 
 from .models import Order, OrderItem
@@ -30,13 +36,30 @@ QUANTITY_MAX = 99
 
 EMPTY_CART = "Send at least one item."
 TOO_MANY_LINES = f"Send at most {CART_LIMIT} items."
-DUPLICATE_ITEM = "Each item appears once."
-BAD_QUANTITY = f"Send a whole number from {QUANTITY_MIN} to {QUANTITY_MAX}."
-NOT_ON_SALE = "This item is no longer on sale."
+DUPLICATE_ITEM = "this item appears more than once."
+BAD_QUANTITY = f"send a whole number from {QUANTITY_MIN} to {QUANTITY_MAX}."
+NOT_ON_SALE = "this item is no longer on sale."
+CHECKOUT_CONFLICT = (
+    "The shop could not place the order while stock was changing. Try again."
+)
 
 
 class ReferenceTaken(Exception):
     """The generated reference was already stored. One fresh value is tried."""
+
+
+class CheckoutConflict(APIException):
+    """Three lost write conflicts in a row. Nothing was placed, so a retry is safe.
+
+    The service stops after three rounds. ``wait`` becomes ``Retry-After: 1`` on
+    the answer, which hands the next round to the client instead of spending a
+    connection here (contracts/api.md).
+    """
+
+    status_code = 409
+    wait = 1  # DRF's exception handler renders this as Retry-After
+    default_detail = CHECKOUT_CONFLICT
+    default_code = "checkout_conflict"
 
 
 def new_reference() -> str:
@@ -64,28 +87,42 @@ def _place(lines, reference) -> Order:
     product_ids = [line["product_id"] for line in lines]
 
     def operation():
-        with atomic():
-            placed_at = timezone.now()
-            items = _snapshot(lines, products_for_sale(product_ids))
-            total = sum((item.unit_price * item.quantity for item in items), Decimal(0))
-            apply_online_sale(
-                [(item.product_id, item.quantity) for item in items],
-                at=placed_at,
-                actor_id=SHOP_EVENT_ACTOR_ID,
-                actor_name=SHOP_EVENT_ACTOR_NAME,
-                note=f"Order {reference}",
-            )
-            try:
-                return Order.objects.create(
-                    reference=reference,
-                    placed_at=placed_at,
-                    total=total,
-                    items=items,
+        names = {}
+        try:
+            with atomic():
+                placed_at = timezone.now()
+                items = _snapshot(lines, products_for_sale(product_ids))
+                names = {str(item.product_id): item.name for item in items}
+                total = sum(
+                    (item.unit_price * item.quantity for item in items), Decimal(0)
                 )
-            except IntegrityError as exc:
-                raise ReferenceTaken from exc
+                apply_online_sale(
+                    [(item.product_id, item.quantity) for item in items],
+                    at=placed_at,
+                    actor_id=SHOP_EVENT_ACTOR_ID,
+                    actor_name=SHOP_EVENT_ACTOR_NAME,
+                    note=f"Order {reference}",
+                )
+                try:
+                    return Order.objects.create(
+                        reference=reference,
+                        placed_at=placed_at,
+                        total=total,
+                        items=items,
+                    )
+                except IntegrityError as exc:
+                    raise ReferenceTaken from exc
+        except Overdraw as exc:
+            # The transaction has rolled back, so this read is the pre sale number.
+            key = str(exc.product_id)
+            available = online_quantities([exc.product_id]).get(key, 0)
+            name = names.get(key, "This item")
+            raise StockShortage(f"{name}: only {available} left.") from exc
 
-    return retry_on_conflict(operation)
+    try:
+        return retry_on_conflict(operation)
+    except DatabaseError as exc:
+        raise CheckoutConflict() from exc
 
 
 def _clean_lines(lines) -> list:
@@ -96,15 +133,19 @@ def _clean_lines(lines) -> list:
         raise serializers.ValidationError({"items": [TOO_MANY_LINES]})
     seen = set()
     clean = []
-    for line in lines:
+    for position, line in enumerate(lines, start=1):
         product_id = line["product_id"]
         if product_id in seen:
-            raise serializers.ValidationError({"items": [DUPLICATE_ITEM]})
+            raise serializers.ValidationError(
+                {"items": [f"Line {position}: {DUPLICATE_ITEM}"]}
+            )
         seen.add(product_id)
         quantity = line["quantity"]
         whole = isinstance(quantity, int) and not isinstance(quantity, bool)
         if not whole or not QUANTITY_MIN <= quantity <= QUANTITY_MAX:
-            raise serializers.ValidationError({"items": [BAD_QUANTITY]})
+            raise serializers.ValidationError(
+                {"items": [f"Line {position}: {BAD_QUANTITY}"]}
+            )
         clean.append({"product_id": product_id, "quantity": quantity})
     return clean
 
@@ -112,10 +153,12 @@ def _clean_lines(lines) -> list:
 def _snapshot(lines, products) -> list:
     """The stored line per cart line, priced from the catalogue, not the cart."""
     items = []
-    for line in lines:
+    for position, line in enumerate(lines, start=1):
         product = products.get(str(line["product_id"]))
         if product is None:
-            raise serializers.ValidationError({"items": [NOT_ON_SALE]})
+            raise serializers.ValidationError(
+                {"items": [f"Line {position}: {NOT_ON_SALE}"]}
+            )
         items.append(
             OrderItem(
                 product_id=line["product_id"],

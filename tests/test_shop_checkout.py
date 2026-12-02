@@ -5,11 +5,19 @@ every online number, and every sale event exactly as they were. SC-003 is the
 success side: one order per press, one sale record per line.
 """
 
+import json
 from decimal import Decimal
 
 import pytest
+from django.db import DatabaseError
 
 from apps.commerce.models import Order
+from apps.commerce.services import (
+    BAD_QUANTITY,
+    CHECKOUT_CONFLICT,
+    DUPLICATE_ITEM,
+    NOT_ON_SALE,
+)
 from apps.inventory.models import Movement, Pool, Stock, StockEvent
 
 pytestmark = pytest.mark.django_db
@@ -98,10 +106,11 @@ def test_a_duplicate_item_is_refused(api_client, make_shop_product, make_online_
     )
 
     assert response.status_code == 400
+    assert response.json() == {"items": [f"Line 2: {DUPLICATE_ITEM}"]}
     assert _online(product) == Decimal(5)
 
 
-@pytest.mark.parametrize("quantity", [0, 100, 2.5])
+@pytest.mark.parametrize("quantity", [0, 100])
 def test_a_quantity_outside_the_whole_number_range_is_refused(
     api_client, make_shop_product, make_online_stock, quantity
 ):
@@ -113,6 +122,20 @@ def test_a_quantity_outside_the_whole_number_range_is_refused(
     )
 
     assert response.status_code == 400
+    assert response.json() == {"items": [f"Line 1: {BAD_QUANTITY}"]}
+    assert Order.objects.count() == 0
+
+
+def test_a_fractional_quantity_is_refused(
+    api_client, make_shop_product, make_online_stock
+):
+    product = make_shop_product()
+    make_online_stock(product, 5)
+
+    response = api_client.post(ORDERS, {"items": [_line(product, 2.5)]}, format="json")
+
+    assert response.status_code == 400
+    assert "quantity" in response.json()["items"]["0"]
     assert Order.objects.count() == 0
 
 
@@ -149,6 +172,7 @@ def test_an_unsellable_item_is_refused(
     response = api_client.post(ORDERS, {"items": [_line(product, 1)]}, format="json")
 
     assert response.status_code == 400
+    assert response.json() == {"items": [f"Line 1: {NOT_ON_SALE}"]}
     assert _online(product) == Decimal(5)
 
 
@@ -159,6 +183,7 @@ def test_an_unpriced_item_is_refused(api_client, make_shop_product, make_online_
     response = api_client.post(ORDERS, {"items": [_line(product, 1)]}, format="json")
 
     assert response.status_code == 400
+    assert response.json() == {"items": [f"Line 1: {NOT_ON_SALE}"]}
     assert _online(product) == Decimal(5)
 
 
@@ -176,6 +201,7 @@ def test_one_line_over_stock_leaves_nothing_behind(
 
     assert response.status_code == 409
     assert response["Retry-After"] == "1"
+    assert response.json() == {"detail": "scarce: only 1 left."}
     assert Order.objects.count() == 0
     assert _online(plenty) == Decimal(5)
     assert _online(scarce) == Decimal(1)
@@ -195,3 +221,54 @@ def test_two_identical_checkouts_with_stock_place_two_orders(
     assert Order.objects.count() == 2
     assert first.json()["reference"] != second.json()["reference"]
     assert _online(product) == Decimal(0)
+
+
+def _always_conflict(operation):
+    """Stand in for the retry wrapper once every attempt has been lost."""
+    raise DatabaseError("WriteConflict")
+
+
+def test_an_exhausted_write_conflict_answers_409_as_a_race(
+    api_client, make_shop_product, make_online_stock, monkeypatch
+):
+    product = make_shop_product(name="Ethiopia Guji")
+    make_online_stock(product, 5)
+    monkeypatch.setattr("apps.commerce.services.retry_on_conflict", _always_conflict)
+
+    response = api_client.post(ORDERS, {"items": [_line(product, 1)]}, format="json")
+
+    assert response.status_code == 409
+    assert response["Retry-After"] == "1"
+    assert response.json() == {"detail": CHECKOUT_CONFLICT}
+    assert Order.objects.count() == 0
+    assert _online(product) == Decimal(5)
+    assert StockEvent.objects.count() == 0
+
+
+def test_the_checkout_page_names_a_shortage(
+    client, make_shop_product, make_online_stock
+):
+    scarce = make_shop_product(name="scarce")
+    make_online_stock(scarce, 1)
+
+    response = client.post("/checkout/", {"items": json.dumps([_line(scarce, 3)])})
+
+    assert response.status_code == 409
+    assert response["Retry-After"] == "1"
+    assert "scarce: only 1 left." in response.content.decode()
+    assert Order.objects.count() == 0
+
+
+def test_the_checkout_page_answers_an_exhausted_conflict(
+    client, make_shop_product, make_online_stock, monkeypatch
+):
+    product = make_shop_product()
+    make_online_stock(product, 5)
+    monkeypatch.setattr("apps.commerce.services.retry_on_conflict", _always_conflict)
+
+    response = client.post("/checkout/", {"items": json.dumps([_line(product, 1)])})
+
+    assert response.status_code == 409
+    assert response["Retry-After"] == "1"
+    assert CHECKOUT_CONFLICT in response.content.decode()
+    assert Order.objects.count() == 0
