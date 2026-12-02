@@ -53,7 +53,7 @@ Run it twice and it reports the same catalogue without duplicating items.
 ## 5. Start the server
 
 ```bash
-make run
+make run-dev
 ```
 
 ## 6. Walk the shop as a visitor
@@ -68,8 +68,8 @@ Open these in a browser with no session:
 | Empty search | `http://localhost:8000/shop/?q=zzzz` | An empty list, not an error |
 | Item | `http://localhost:8000/shop/<id>/` | Name, price, unit, image; "Only 5 left" when the online number is under 99 |
 | Add | The add control | The cart badge changes; reload and the cart is still there |
-| Cart | `http://localhost:8000/cart/` | Lines, unit price, line totals, order total, all from the server |
-| Checkout | The checkout control | Confirmation page with a 12 character reference and the total |
+| Cart | `http://localhost:8000/cart/` | Lines with unit and unit price, editable quantities, line totals, order total, all from the server |
+| Checkout | The checkout control | The same lines read only, an Edit cart link, and Place order; confirmation with a 12 character reference and the total |
 | Confirmation | `http://localhost:8000/order/<reference>/` | The same order; reload still works |
 | Locations | `http://localhost:8000/locations/` | Every store with address and postal code |
 

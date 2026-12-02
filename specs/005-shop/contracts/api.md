@@ -171,7 +171,7 @@ Answers a paged envelope of orders, newest first, with a stable tiebreak.
 | `/shop/` | Item list and search | Rendered server side; search reads `q` from the query string |
 | `/shop/<id>/` | Item page | 404 for a hidden item; shows the online number when it constrains |
 | `/cart/` | Cart | A shell; the browser holds the lines and resolves them with the cart route |
-| `/checkout/` | Checkout step | Submits the order and redirects to the confirmation page |
+| `/checkout/` | Checkout step | Submits the order and redirects to the confirmation page. The lines are read only here; quantity and removal live on `/cart/` |
 | `/order/<reference>/` | Confirmation | 404 for an unknown reference, `Cache-Control: no-store` |
 | `/locations/` | Store list | Reads the public store route server side |
 

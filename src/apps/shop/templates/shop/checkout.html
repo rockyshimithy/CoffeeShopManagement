@@ -11,7 +11,7 @@
     </ul>
   {% endif %}
 
-  <table class="cart" data-cart-table hidden>
+  <table class="cart" data-cart-table data-cart-readonly hidden>
     <thead>
       <tr>
         <th>Item</th>
@@ -24,6 +24,8 @@
     </thead>
     <tbody data-cart-lines></tbody>
   </table>
+
+  <p><a href="/cart/">Edit cart</a></p>
 
   <p class="cart-total">Total: <strong data-cart-total>0.00</strong></p>
   <p class="cart-error" data-cart-error hidden></p>

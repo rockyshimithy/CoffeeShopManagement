@@ -47,6 +47,7 @@ def test_a_checkout_places_one_order_and_moves_the_online_stock(
 
     assert response.status_code == 201
     body = response.json()
+    assert set(body) == {"reference", "total", "placed_at"}
     assert len(body["reference"]) == 12
     assert body["total"] == "37.50"
     assert body["placed_at"].endswith("Z")

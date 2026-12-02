@@ -254,3 +254,86 @@ Appended by `/speckit.converge` on 2026-12-02. Evidence and severity: `reviews/c
 - [x] T042 Name the subject of every checkout refusal, contract first. Update `specs/005-shop/contracts/api.md` POST refusal rows to the named forms: line position for the structural and unknown item cases, item name plus remaining count for a shortage, and a race sentence for the exhausted retry. Then in `src/apps/commerce/services.py`, name the line by its position in `_clean_lines` (duplicate and bad quantity only; empty and over 20 stay cart level) and in `_snapshot` (no catalogue name exists for an unresolvable item); catch `Overdraw` around the atomic block, read the online quantity for that product, and raise `StockShortage(f"{name}: only {available} left.")` so the 409 and `Retry-After: 1` are unchanged, and add a test asserting each message, per FR-024 and contracts/api.md POST refusals (partial) **Done 2026-12-02:** `_clean_lines` and `_snapshot` prefix the 1 based position (`Line 2: this item appears more than once.`), `Overdraw` carries the product id and `apply_online_sale` passes it through, and `create_order` reads the rolled back online quantity and raises `StockShortage("<name>: only <n> left.")`. The contract rows now give the exact shapes. `tests/test_shop_checkout.py` asserts each message.
 - [x] T043 Answer 409 with `Retry-After: 1` when a checkout exhausts its three write conflict attempts, translating the raised `DatabaseError` in `src/apps/commerce/services.py` the way `inventory.services._record` does, answering the race sentence the contract names rather than a stock shortage, on both `src/apps/shop/api.py` and `src/apps/shop/views.py`, and add a test for the exhausted path, per contracts/api.md POST refusals (partial) **Done 2026-12-02:** `CheckoutConflict` (409, `wait = 1`, race sentence) wraps the exhausted `DatabaseError` in `_place`. DRF renders it on `/api/public/orders/` with no change in `api.py`, and `checkout_page` forwards the same `Retry-After` header on its re-render. Both entry points are covered by tests.
 - [x] T044 Disable the checkout submit control after the first press in `src/apps/shop/static/shop/cart.js` (submit listener on `[data-checkout-form]`), per spec Assumptions (duplicate press) and MACRO decision 35 (missing) **Done 2026-12-02:** `wireCheckoutForm` disables `[data-checkout-submit]` on submit. After a reload, `fillCartTable` re-enables it only when no line is blocked.
+
+---
+
+## Phase 9: Convergence
+
+Appended by the `/speckit.converge` rerun on 2026-12-02, after the Phase 8 fixes. HIGH first;
+no constitution violation found. The Phase 8 fixes (T041 to T044) are verified present in the
+code and, for T042 and T043, in the suite.
+
+- [x] T045 Show the unit on every cart line: in `src/apps/shop/static/shop/cart.js` (`buildRow`), render the unit beside the unit price (for example `<price> per <unit>`, reading the `unit` the cart route already delivers), so the cart page shows the name, unit, unit price, line total, and order total that FR-018 requires. The same builder fills `checkout.html`. Confirm in the quickstart step 6 browser walk that each line shows its unit, per FR-018 (partial) **Done 2026-12-02:** `buildRow` now renders the Price cell as `<unit price> per <unit>` whenever the cart line carries a `unit`, and as the bare price otherwise; the same builder fills `checkout.html`. `CartLineSerializer` already delivers `unit`, `tests/test_shop_cart.py` asserts it on every line, `node --check` passes on the file, and the suite is 346 passed with Ruff clean. The browser check is still owed by the Kyaor.
+
+---
+
+## Phase 10: Cart and checkout split
+
+Appended on 2026-12-02 after the Kyaor chose option B from the browser walk: quantities and
+removal live only on the cart page, and the checkout step reads the lines. No FR changes, so
+`spec.md` is untouched.
+
+- [x] T046 Make the checkout table read only in `src/apps/shop/static/shop/cart.js` (`buildRow`
+  takes an `editable` flag; `fillCartTable` reads `[data-cart-readonly]`), add the attribute and
+  an Edit cart link to `src/apps/shop/templates/shop/checkout.html`, and update the `/checkout/`
+  row in `specs/005-shop/contracts/api.md` and the cart and checkout rows in
+  `specs/005-shop/quickstart.md`, per FR-018 and FR-020 **Done 2026-12-02:** `buildRow` renders
+  the quantity input and the Remove button only when `editable` is true, and shows the quantity as
+  text otherwise; `fillCartTable` treats `[data-cart-readonly]` as read only. `checkout.html`
+  carries the attribute plus an Edit cart link to `/cart/`, so editing and removal exist on one
+  page only. No server change. `node --check` passes, the suite is 346 passed, and Ruff is clean.
+  The browser check is owed by the Kyaor.
+
+---
+
+## Phase 11: Browser walk fixes
+
+Appended on 2026-12-02 from the Kyaor's browser walk. A quantity commits on `change`, so the
+Checkout link stayed live while the visitor was still typing a quantity.
+
+- [x] T047 Hide the Checkout link the moment a quantity is edited, and again while
+  `fillCartTable` re-resolves, in `src/apps/shop/static/shop/cart.js`, so a stale cart never
+  offers checkout, per FR-020 and FR-021 **Done 2026-12-02:** `fillCartTable` hides
+  `[data-checkout-link]` before its first await, and `wireTable` gained an `input` listener that
+  hides the link on every keystroke, so the full re-resolve on `change` is the only path that can
+  show it again. Verified in a real headless Chromium against the running server: typing 8 for an
+  item with 7 online hides the link at once, blurring leaves it hidden with the order total at
+  16.00 and the blocked line at 100.00, and a valid edit from 2 to 3 hides it while typing and
+  brings it back after blur with the total at 36.50. `node --check` passes, the suite is 346
+  passed, and Ruff is clean.
+
+---
+
+## Browser walk record
+
+Recorded on 2026-12-02. Every item passed, in the Kyaor's browser plus a headless Chromium run
+against the running server.
+
+- T041: an over quantity line kept its own line total of 100.00 and a sold out line kept 4.50,
+  both were excluded from the order total, and `/checkout/` refused both with Place order
+  disabled.
+- T044: the Kyaor's three presses under Slow 4G produced one order. Headless Chromium, two clicks
+  in the same tick: the button was disabled after the first click and one order exists. A second
+  run with three real mouse presses also produced one order. The count moved from 5 to 8 across
+  three checkouts, one per checkout.
+- T045: every line showed the unit beside the unit price on `/cart/` and `/checkout/`.
+- T046: `/checkout/` rendered the quantities as text with no inputs and no Remove buttons, with an
+  Edit cart link back to `/cart/`.
+- T047: the Checkout link disappeared on the first keystroke and returned only after a valid
+  re-resolve.
+
+---
+
+## Phase 12: Convergence
+
+Appended by `/speckit.converge` on 2026-12-02, third run, after Phases 9 to 11. LOW only;
+no constitution violation found. Evidence: `reviews/converge-2026-12-02-third.md`.
+
+- [x] T048 Pin the exact 201 response shape in `tests/test_shop_checkout.py`
+  (`test_a_checkout_places_one_order_and_moves_the_online_stock`): add
+  `assert set(body) == {"reference", "total", "placed_at"}` so the order POST route carries
+  the same staff field exclusion check as every other public route, per SC-004 (partial)
+  **Done 2026-12-02:** the assertion sits directly under `body = response.json()`, so the 201
+  body shape is pinned before any value is read. No server change; the route already answered
+  exactly those three fields. `uv run pytest tests/test_shop_checkout.py` is 16 passed, the full
+  suite is 346 passed, and Ruff is clean.

@@ -26,7 +26,7 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 
-run:
+run-dev:
 	DEBUG=True uv run python src/manage.py runserver 0.0.0.0:8000
 
 run-prod:

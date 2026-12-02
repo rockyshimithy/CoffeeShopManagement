@@ -102,7 +102,7 @@ function lineStatus(entry) {
   };
 }
 
-function buildRow(entry) {
+function buildRow(entry, editable) {
   const status = lineStatus(entry);
   const product = entry.product;
   const row = document.createElement("tr");
@@ -119,17 +119,29 @@ function buildRow(entry) {
   }
 
   const price = document.createElement("td");
-  price.textContent = product ? money(product.price) : "-";
+  if (product) {
+    /* FR-018: the unit sits beside the unit price. */
+    price.textContent = product.unit
+      ? `${money(product.price)} per ${product.unit}`
+      : money(product.price);
+  } else {
+    price.textContent = "-";
+  }
 
   const quantity = document.createElement("td");
-  const input = document.createElement("input");
-  input.type = "number";
-  input.min = "1";
-  input.max = String(MAX_QUANTITY);
-  input.value = String(entry.quantity);
-  input.dataset.quantity = entry.id;
-  input.setAttribute("aria-label", "Quantity");
-  quantity.append(input);
+  if (editable) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "1";
+    input.max = String(MAX_QUANTITY);
+    input.value = String(entry.quantity);
+    input.dataset.quantity = entry.id;
+    input.setAttribute("aria-label", "Quantity");
+    quantity.append(input);
+  } else {
+    /* The checkout step reads the cart: nothing changes without the cart page. */
+    quantity.textContent = String(entry.quantity);
+  }
 
   const availability = document.createElement("td");
   availability.textContent = status.text;
@@ -141,11 +153,13 @@ function buildRow(entry) {
     : "-";
 
   const remove = document.createElement("td");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Remove";
-  button.dataset.remove = entry.id;
-  remove.append(button);
+  if (editable) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Remove";
+    button.dataset.remove = entry.id;
+    remove.append(button);
+  }
 
   row.append(name, price, quantity, availability, lineTotal, remove);
   return {
@@ -159,12 +173,16 @@ async function fillCartTable() {
   const body = document.querySelector("[data-cart-lines]");
   if (!body) return;
   const table = document.querySelector("[data-cart-table]");
+  /* The cart page edits; the checkout step only reads. */
+  const editable = !(table && table.hasAttribute("data-cart-readonly"));
   const empty = document.querySelector("[data-cart-empty]");
   const error = document.querySelector("[data-cart-error]");
   const totalNode = document.querySelector("[data-cart-total]");
   const submit = document.querySelector("[data-checkout-submit]");
   const hidden = document.querySelector("[data-cart-items]");
   const link = document.querySelector("[data-checkout-link]");
+  /* A stale cart must never offer checkout while it re-resolves. */
+  if (link) link.hidden = true;
 
   const lines = readCart();
   if (lines.length === 0) {
@@ -197,7 +215,7 @@ async function fillCartTable() {
   let blocked = false;
   let total = 0;
   entries.forEach((entry) => {
-    const built = buildRow(entry);
+    const built = buildRow(entry, editable);
     body.append(built.row);
     blocked = blocked || built.blocked;
     /* A blocked line keeps its own total, but never joins the order total. */
@@ -242,6 +260,13 @@ function wireAddForm() {
 function wireTable() {
   const body = document.querySelector("[data-cart-lines]");
   if (!body) return;
+  body.addEventListener("input", (event) => {
+    const input = event.target.closest("[data-quantity]");
+    if (!input) return;
+    /* A quantity mid edit may already exceed the stock: no checkout yet. */
+    const link = document.querySelector("[data-checkout-link]");
+    if (link) link.hidden = true;
+  });
   body.addEventListener("change", (event) => {
     const input = event.target.closest("[data-quantity]");
     if (!input) return;
