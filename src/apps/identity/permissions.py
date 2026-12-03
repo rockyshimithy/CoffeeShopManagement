@@ -8,6 +8,19 @@ STORE_DENIED = "This record is outside your store access."
 ROLE_DENIED = "Your role may not perform this action."
 LAST_ADMIN_DENIED = "The last active admin cannot be deactivated or demoted."
 
+ADMIN_ROLE = User.Role.ADMIN
+
+
+def is_admin(actor: User | None) -> bool:
+    """ADMIN is the only role that bypasses the store filter (FR-013, I1)."""
+    return actor is not None and actor.role == ADMIN_ROLE
+
+
+def is_admin_role(role: str | None) -> bool:
+    """Does this role value name the ADMIN role?"""
+    return role == ADMIN_ROLE
+
+
 ACTIONS = frozenset(
     {
         "store.create",
@@ -119,6 +132,13 @@ ROLE_ACTIONS = {
     },
 }
 
+# The roles each actor may hand out (FR-014A, FR-014B).
+GRANTABLE_ROLES = {
+    User.Role.ADMIN: frozenset(User.Role.values),
+    User.Role.REGIONAL_MANAGER: frozenset({User.Role.BARISTA, User.Role.SUPERVISOR}),
+    User.Role.MANAGER: frozenset({User.Role.BARISTA, User.Role.SUPERVISOR}),
+}
+
 
 def can(actor: User | None, action: str, store_id: ObjectId | None = None) -> bool:
     """Return True when the actor may perform the action, optionally in one store.
@@ -219,48 +239,107 @@ def require_stock_access(actor: User, store_id: ObjectId | None) -> None:
 ACCOUNT_MANAGED_ROLES = frozenset({User.Role.BARISTA, User.Role.SUPERVISOR})
 
 
+def grantable_roles(actor: User) -> frozenset[str]:
+    """The roles this actor may hand out (FR-014A, FR-014B)."""
+    return GRANTABLE_ROLES.get(actor.role, frozenset())
+
+
+def require_grantable_role(actor: User, role: str) -> str:
+    if role not in grantable_roles(actor):
+        raise PermissionDenied(ROLE_DENIED)
+    return role
+
+
+def require_assignable_stores(actor: User, store_ids: list[ObjectId]) -> None:
+    """A manager may only assign a store they are assigned to (FR-014A)."""
+    if actor.role != User.Role.MANAGER:
+        return
+    if any(store_id not in actor.store_ids for store_id in store_ids):
+        raise PermissionDenied(STORE_DENIED)
+
+
+def is_regional_manager(user: User) -> bool:
+    """A regional manager holds every store through assignments (FR-013A)."""
+    return user.role == User.Role.REGIONAL_MANAGER
+
+
+def is_active_admin(user: User) -> bool:
+    return user.is_active and user.role == User.Role.ADMIN
+
+
+def keeps_admin_scope(role: str, is_active: bool) -> bool:
+    """Does this role and active flag leave the account an active admin?"""
+    return role == User.Role.ADMIN and is_active
+
+
+def lists_only_store_staff(actor: User) -> bool:
+    """A manager lists BARISTA and SUPERVISOR accounts, not their peers."""
+    return actor.role == User.Role.MANAGER
+
+
+def may_read_employee_email(actor: User | None) -> bool:
+    """A barista reads employee names only, never the address."""
+    return actor is None or actor.role != User.Role.BARISTA
+
+
+def regional_managers() -> QuerySet[User]:
+    """The regional manager accounts, the ones a new store is appended to."""
+    return User.objects.filter(role=User.Role.REGIONAL_MANAGER)
+
+
+def active_admins() -> QuerySet[User]:
+    """The active admin accounts, for the last-admin rule (FR-015)."""
+    return User.objects.filter(role=User.Role.ADMIN, is_active=True)
+
+
 def shares_a_store(actor: User, target: User) -> bool:
     return bool(set(actor.store_ids) & set(target.store_ids))
 
 
 def require_account_access(actor: User, target: User) -> None:
-    """Read access to one account: admins and regionals see all, a manager
-    sees own store staff and self."""
-    if actor.role in (User.Role.ADMIN, User.Role.REGIONAL_MANAGER):
+    """Read access to one account.
+
+    ADMIN reaches every account, and everyone reaches their own. A manager and
+    a regional manager reach accounts that share one of their stores, so a
+    regional manager's reach comes from assignments and not an exemption
+    (FR-013A, I1). A manager is further limited to BARISTA and SUPERVISOR
+    accounts (FR-014A).
+    """
+    if is_admin(actor) or actor.pk == target.pk:
         return
-    if actor.pk == target.pk:
-        return
-    if actor.role != User.Role.MANAGER:
+    if actor.role not in (User.Role.MANAGER, User.Role.REGIONAL_MANAGER):
         raise PermissionDenied(ROLE_DENIED)
-    if target.role not in ACCOUNT_MANAGED_ROLES or not shares_a_store(actor, target):
+    if lists_only_store_staff(actor) and target.role not in ACCOUNT_MANAGED_ROLES:
+        raise PermissionDenied(STORE_DENIED)
+    if not shares_a_store(actor, target):
         raise PermissionDenied(STORE_DENIED)
 
 
 def require_account_change(actor: User, target: User) -> None:
-    """Change access: an admin anywhere, a manager only own store staff, a
-    regional manager only BARISTA and SUPERVISOR accounts."""
-    if actor.role == User.Role.ADMIN or actor.pk == target.pk:
+    """Change access: an admin anywhere, and a manager or regional manager only
+    BARISTA and SUPERVISOR accounts that share one of their stores."""
+    if is_admin(actor) or actor.pk == target.pk:
         return
     if actor.role not in (User.Role.MANAGER, User.Role.REGIONAL_MANAGER):
         raise PermissionDenied(ROLE_DENIED)
     if target.role not in ACCOUNT_MANAGED_ROLES:
         raise PermissionDenied(ROLE_DENIED)
-    if actor.role == User.Role.MANAGER and not shares_a_store(actor, target):
+    if not shares_a_store(actor, target):
         raise PermissionDenied(STORE_DENIED)
 
 
 def require_user_read(actor: User, user: User) -> None:
-    """Read an account or its profile: admin and regional see all, everyone
-    else only a user who shares one of their stores."""
-    if actor.role in (User.Role.ADMIN, User.Role.REGIONAL_MANAGER):
+    """Read an account or its profile: admin anywhere, everyone else only a
+    user who shares one of their stores."""
+    if is_admin(actor):
         return
     if not shares_a_store(actor, user):
         raise PermissionDenied(STORE_DENIED)
 
 
 def require_user_in_scope(actor: User, user: User) -> None:
-    """Write an employee profile: admin and regional reach any account, a
-    manager only one in an own store, and no lower role at all."""
+    """Write an employee profile: admin, regional manager, and manager only,
+    with the same store reach as a read."""
     if actor.role not in (
         User.Role.ADMIN,
         User.Role.REGIONAL_MANAGER,

@@ -253,17 +253,44 @@ def test_manager_sees_own_store_staff_and_self(as_user, manager, downtown, make_
     assert emails == {manager.email, own_barista.email, own_supervisor.email}
 
 
-def test_regional_manager_sees_everyone(as_user, regional, make_user):
-    make_user(role=User.Role.ADMIN, email="another-admin@example.com")
-    make_user(role=User.Role.BARISTA, email="someone@example.com")
+def test_regional_manager_sees_the_accounts_in_their_stores(
+    as_user, regional, make_user, downtown
+):
+    colleague = make_user(
+        role=User.Role.MANAGER, stores=[downtown], email="colleague@example.com"
+    )
 
     response = as_user(regional).get(ACCOUNTS)
 
     assert {row["email"] for row in response.data["results"]} == {
         regional.email,
-        "another-admin@example.com",
-        "someone@example.com",
+        colleague.email,
     }
+
+
+def test_regional_manager_does_not_see_an_account_with_no_store(
+    as_user, regional, make_user
+):
+    """FR-013A: reach comes from assignments, never from a role exemption."""
+    make_user(role=User.Role.BARISTA, email="unassigned@example.com")
+
+    response = as_user(regional).get(ACCOUNTS)
+
+    assert [row["email"] for row in response.data["results"]] == [regional.email]
+
+
+def test_regional_manager_cannot_read_an_unassigned_store_account(
+    as_user, regional, make_user, make_store
+):
+    elsewhere = make_store(name="Riverside")
+    stranger = make_user(
+        role=User.Role.BARISTA, stores=[elsewhere], email="stranger@example.com"
+    )
+
+    response = as_user(regional).get(detail_url(stranger))
+
+    assert response.status_code == 403
+    assert response.data == {"detail": STORE_DENIED}
 
 
 def test_list_filters_by_role(as_user, admin, barista, make_user):

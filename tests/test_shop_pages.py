@@ -90,3 +90,17 @@ def test_the_public_store_route_is_paged_and_alphabetical(client, make_store):
     assert body["count"] == 2
     assert [row["name"] for row in body["results"]] == ["Alpha", "Zebra"]
     assert set(body["results"][0]) == {"id", "name", "address", "postal_code"}
+
+
+def test_the_locations_page_serves_one_page_of_stores(client, make_store):
+    """Query Rules: the page read is bounded, at 20 rows per page."""
+    for number in range(21):
+        make_store(name=f"Store {number:02d}")
+
+    first = client.get("/locations/").content.decode()
+    second = client.get("/locations/?page=2").content.decode()
+
+    assert "Store 00" in first
+    assert "Store 20" not in first
+    assert "Page 1 of 2" in first
+    assert "Store 20" in second

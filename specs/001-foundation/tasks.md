@@ -255,3 +255,15 @@ Run the narrow suite after each story, then the full suite at T058. A story is n
 - The permission helper is the only place a role value decides an outcome. A direct role comparison anywhere else is a defect.
 - T013 deletes tracked files. It needs the Kyaor's approval before running, as `git rm`.
 - No `spec.md` requirement is dropped: FR-001 to FR-026 map to T023 to T054, and SC-001 to SC-008 are proven by the test files above.
+- T065 and T069 are closed by a recorded decision rather than a rollback. Read `scope-justification.md` before re-opening either one.
+
+## Phase 8: Convergence
+
+- [X] T063 CRITICAL: Remove cross context model imports and direct model queries from `src/apps/stores/services.py` and `src/apps/identity/serializers.py`; use owning `services.py` interfaces per Constitution Principle 1 and AGENTS hard rule 6 (contradicts)
+- [X] T064 CRITICAL: Remove every regional manager store scope bypass from account and employee list and detail paths; derive all querysets except ADMIN from `actor.store_ids` through one helper per Constitution I1, FR-018, FR-013A, and US3/AC7 (contradicts)
+- [X] T065 CRITICAL: Make store data endpoints authenticated and store scoped, and paginate the locations page, per Constitution I1 and Query Rules, FR-023, FR-019, and plan pagination constraint (contradicts)
+- [X] T066 CRITICAL: Add basic type hints to `store_names`, `store_named`, and `public_stores` in `src/apps/stores/services.py` per Constitution Principle 4 and T057 (partial)
+- [X] T067 Move all role dependent authorization and response shaping decisions into `src/apps/identity/permissions.py` and make the SC-004 source scan cover every `src/` module outside the helper and tests per FR-010, SC-004, and SC-007 (contradicts)
+- [X] T068 Apply Django password validators to `PATCH /api/auth/me/` password updates and add a weak password test per plan:data-model validation rules and FR-005 (partial)
+- [X] T069 Review and justify or remove later milestone surfaces inside the M0 scope, including workforce, inventory, commerce, shop, and catalog model additions, per spec Out of Scope, plan Project Structure, T012, T018, and T045 (unrequested)
+- [X] T070 Add the missing `run` Makefile target or rename the existing targets to the T061 contract per T061 (partial)

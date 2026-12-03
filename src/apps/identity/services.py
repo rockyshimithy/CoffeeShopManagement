@@ -12,8 +12,15 @@ from .permissions import (
     ACCOUNT_MANAGED_ROLES,
     LAST_ADMIN_DENIED,
     ROLE_DENIED,
+    active_admins,
     can,
+    is_active_admin,
+    is_regional_manager,
+    keeps_admin_scope,
+    lists_only_store_staff,
+    regional_managers,
     require_account_change,
+    require_action,
     require_user_in_scope,
     scope_stores,
 )
@@ -27,7 +34,7 @@ def create_account(actor: User, data: dict) -> User:
     serializer = AccountWriteSerializer(data=data, context={"actor": actor})
     serializer.is_valid(raise_exception=True)
     user = serializer.save()
-    if user.role == User.Role.REGIONAL_MANAGER:
+    if is_regional_manager(user):
         assign_all_stores_to_regional_manager(user)
         user.refresh_from_db()
     return user
@@ -47,7 +54,7 @@ def update_account(actor: User, user: User, data: dict) -> User:
     serializer.is_valid(raise_exception=True)
     new_role = serializer.validated_data.get("role", user.role)
     new_is_active = serializer.validated_data.get("is_active", user.is_active)
-    keeps_admin = new_role == User.Role.ADMIN and new_is_active
+    keeps_admin = keeps_admin_scope(new_role, new_is_active)
     user_id = user.pk
 
     def operation():
@@ -58,7 +65,7 @@ def update_account(actor: User, user: User, data: dict) -> User:
             _take_admin_slot()
             ensure_admin_remains(target, keeps_admin=keeps_admin)
             saved = serializer.save()
-            if saved.role == User.Role.REGIONAL_MANAGER:
+            if is_regional_manager(saved):
                 assign_all_stores_to_regional_manager(saved)
             return saved
 
@@ -102,29 +109,40 @@ def update_employee(actor: User, employee: Employee, data: dict) -> Employee:
 
 
 def visible_employees(actor: User) -> QuerySet[Employee]:
-    """Profiles the actor may list, scoped through the linked account's stores."""
+    """Profiles the actor may list, scoped through the linked account's stores.
+
+    ADMIN is the only role the scope helper leaves unfiltered, so a regional
+    manager sees every profile through store assignments rather than through a
+    filter exemption (I1, FR-013A, FR-018).
+    """
+    require_action(actor, "employee.read")
     queryset = Employee.objects.select_related("user")
-    if actor.role in (User.Role.ADMIN, User.Role.REGIONAL_MANAGER):
-        return queryset
-    if actor.role not in (User.Role.MANAGER, User.Role.SUPERVISOR, User.Role.BARISTA):
-        raise PermissionDenied(ROLE_DENIED)
-    return queryset.filter(user__store_ids__overlap=actor.store_ids)
+    return scope_stores(queryset, actor, field="user__store_ids", overlap=True)
 
 
 def visible_accounts(actor: User) -> QuerySet[User]:
-    """The accounts an actor may list: all for admin and regional, own store
-    staff plus self for a manager."""
-    if actor.role in (User.Role.ADMIN, User.Role.REGIONAL_MANAGER):
-        return User.objects.all()
-    if actor.role != User.Role.MANAGER:
-        raise PermissionDenied(ROLE_DENIED)
+    """The accounts an actor may list.
+
+    ADMIN is the only role the scope helper leaves unfiltered. Everyone else, a
+    regional manager included, sees the accounts that share one of their stores
+    (I1, FR-018); a manager is further limited to BARISTA and SUPERVISOR
+    accounts plus their own (FR-014A).
+    """
+    require_action(actor, "account.read")
     scoped = scope_stores(User.objects.all(), actor, field="store_ids", overlap=True)
-    return scoped.filter(Q(role__in=ACCOUNT_MANAGED_ROLES) | Q(pk=actor.pk))
+    if lists_only_store_staff(actor):
+        return scoped.filter(Q(role__in=ACCOUNT_MANAGED_ROLES) | Q(pk=actor.pk))
+    return scoped
 
 
 def active_account_by_email(email: str) -> User | None:
     """Public read for the populate command: the active account with this address."""
     return User.objects.filter(email=email, is_active=True).first()
+
+
+def active_admin_exists() -> bool:
+    """Public read for the bootstrap command: is there an active admin?"""
+    return active_admins().exists()
 
 
 def employee_store_ids(employee_id: ObjectId) -> list[ObjectId] | None:
@@ -159,9 +177,7 @@ def add_store_to_regional_managers(store_id: ObjectId) -> None:
     one of two conflicting writes with a ``DatabaseError`` instead of dropping an
     append, and the caller retries.
     """
-    rows = User.objects.filter(role=User.Role.REGIONAL_MANAGER).values_list(
-        "pk", "store_ids"
-    )
+    rows = regional_managers().values_list("pk", "store_ids")
     with atomic():
         for user_id, store_ids in rows:
             if store_id not in store_ids:
@@ -192,17 +208,13 @@ def ensure_admin_remains(user: User, *, keeps_admin: bool) -> None:
     Must be called inside the transaction that already took the admin slot, so
     the count cannot be stale against a concurrent removal.
     """
-    if user.role != User.Role.ADMIN or not user.is_active:
+    if not is_active_admin(user):
         return
     if keeps_admin:
         return
     # exists() and not count(): this backend compiles count() with a $unionWith
     # stage, which MongoDB refuses inside a multi-document transaction.
-    others = (
-        User.objects.filter(role=User.Role.ADMIN, is_active=True)
-        .exclude(pk=user.pk)
-        .exists()
-    )
+    others = active_admins().exclude(pk=user.pk).exists()
     if not others:
         raise PermissionDenied(LAST_ADMIN_DENIED)
 

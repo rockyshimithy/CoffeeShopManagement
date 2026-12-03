@@ -1,19 +1,16 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from rest_framework.exceptions import PermissionDenied
 
 from core.fields import ObjectIdField
 
 from .models import Employee, User
-from .permissions import ROLE_DENIED, STORE_DENIED
+from .permissions import (
+    may_read_employee_email,
+    require_assignable_stores,
+    require_grantable_role,
+)
 
 READ_ONLY_PROFILE_FIELDS = ("role", "store_ids", "is_active")
-
-ROLES_BY_ACTOR = {
-    User.Role.ADMIN: set(User.Role.values),
-    User.Role.REGIONAL_MANAGER: {User.Role.BARISTA, User.Role.SUPERVISOR},
-    User.Role.MANAGER: {User.Role.BARISTA, User.Role.SUPERVISOR},
-}
 
 ACCOUNT_FIELDS = (
     "id",
@@ -92,6 +89,11 @@ class AccountProfileSerializer(AccountReadSerializer):
     def validate_email(self, value):
         return clean_email(value, self.instance)
 
+    def validate_password(self, value):
+        user = self.instance or User(email=self.initial_data.get("email", ""))
+        validate_password(value, user=user)
+        return value
+
     def update(self, instance, validated_data):
         return save_account(instance, validated_data)
 
@@ -121,25 +123,20 @@ class AccountWriteSerializer(AccountReadSerializer):
 
     def validate_role(self, value):
         actor = self.context.get("actor")
-        allowed = ROLES_BY_ACTOR.get(actor.role) if actor is not None else None
-        if allowed is not None and value not in allowed:
-            raise PermissionDenied(ROLE_DENIED)
+        if actor is not None:
+            require_grantable_role(actor, value)
         return value
 
     def validate_store_ids(self, value):
-        from apps.stores.models import Store
+        from apps.stores.services import known_store_ids
 
-        known = set(Store.objects.filter(pk__in=value).values_list("pk", flat=True))
+        known = known_store_ids(value)
         missing = [str(store_id) for store_id in value if store_id not in known]
         if missing:
             raise serializers.ValidationError(f"No store exists with id {missing[0]}.")
         actor = self.context.get("actor")
-        if actor is not None and actor.role == User.Role.MANAGER:
-            outside = [
-                store_id for store_id in value if store_id not in actor.store_ids
-            ]
-            if outside:
-                raise PermissionDenied(STORE_DENIED)
+        if actor is not None:
+            require_assignable_stores(actor, value)
         return value
 
     def create(self, validated_data):
@@ -172,7 +169,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        actor = self.context.get("actor")
-        if actor is not None and actor.role == User.Role.BARISTA:
+        if not may_read_employee_email(self.context.get("actor")):
             data.pop("user_email", None)
         return data

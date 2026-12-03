@@ -1,4 +1,4 @@
-"""SC-003 and SC-006 as searchable facts, not intentions.
+"""SC-003, SC-004, and SC-006 as searchable facts, not intentions.
 
 One module writes stock, and no role is compared outside the permission helper.
 Both are read straight off the source, so a later commit cannot quietly break
@@ -6,9 +6,22 @@ them.
 """
 
 import pathlib
+import re
 
-PACKAGE = pathlib.Path(__file__).resolve().parents[1] / "src" / "apps" / "inventory"
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+PACKAGE = SRC / "apps" / "inventory"
+HELPER = SRC / "apps" / "identity" / "permissions.py"
 WRITE_PATH = "services.py"
+
+# A role comparison is a `.role` attribute or a `"role"` key on one side of a
+# comparison, or a Role constant on the other. Sources of the vocabulary alone,
+# such as `User.Role.choices` in a filter, are not decisions and are not caught.
+ROLE_COMPARISON = re.compile(
+    r"\.role\s*(==|!=|\bin\b|\bnot in\b)"
+    r'|\.get\("role"\)\s*(==|!=)'
+    r"|(==|!=)\s*(User|self\.model)\.Role\."
+)
 WRITE_CALLS = (
     ".create(",
     ".update(",
@@ -22,6 +35,11 @@ WRITE_CALLS = (
 
 def _modules():
     return sorted(PACKAGE.glob("*.py"))
+
+
+def _modules_under_src():
+    """Every source module, minus the generated migrations."""
+    return sorted(path for path in SRC.rglob("*.py") if "migrations" not in path.parts)
 
 
 def _lines(path):
@@ -55,11 +73,27 @@ def test_the_service_really_does_write():
     assert ".update(" in lines
 
 
+def test_the_helper_really_decides_roles():
+    """Guards the scan below: an empty helper would also pass it."""
+    text = HELPER.read_text()
+    assert "def can(" in text
+    assert "User.Role.ADMIN" in text
+
+
 def test_no_role_comparison_outside_the_helper():
-    """SC-006: authorization is decided in identity.permissions and nowhere else."""
+    """SC-004: authorization is decided in identity.permissions and nowhere else.
+
+    The scan covers every ``src/`` module outside the helper, so a later context
+    cannot add a second role decision either.
+    """
     offenders = {
-        path.name: [line for line in _lines(path) if "User.Role" in line]
-        for path in _modules()
+        str(path.relative_to(SRC)): [
+            line.strip()
+            for line in path.read_text().splitlines()
+            if ROLE_COMPARISON.search(line)
+        ]
+        for path in _modules_under_src()
+        if path != HELPER
     }
     assert {name: hits for name, hits in offenders.items() if hits} == {}
 

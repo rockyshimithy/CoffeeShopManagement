@@ -73,11 +73,14 @@ def landing_page(request):
 def locations_page(request):
     """Every store with its address and postal code, to anyone.
 
-    The whole list arrives in one read. The page shows no stock number and no
-    staff field (FR-043, FR-044).
+    One page of 20 at a time, the same pager the catalogue page uses, so the
+    read stays bounded (Query Rules) while a catalogue of 20 stores or fewer
+    still arrives in one page load (SC-008 of 005-shop). The page shows no
+    stock number and no staff field (FR-043, FR-044).
     """
-    stores = PublicStoreSerializer(public_stores(), many=True).data
-    return render(request, "shop/locations.html", {"stores": stores})
+    page = Paginator(public_stores(), PAGE_SIZE).get_page(request.GET.get("page"))
+    stores = PublicStoreSerializer(page.object_list, many=True).data
+    return render(request, "shop/locations.html", {"page": page, "stores": stores})
 
 
 def checkout_page(request):

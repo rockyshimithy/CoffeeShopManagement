@@ -138,6 +138,18 @@ def test_me_updates_the_writable_fields(api_client, as_user, user):
     assert user.check_password("a-brand-new-password")
 
 
+def test_me_refuses_a_weak_password(api_client, as_user, user):
+    """FR-005: the profile update applies the same validators as creation."""
+    as_user(user)
+
+    response = api_client.patch(ME, {"password": "12345678"}, format="json")
+
+    assert response.status_code == 400
+    assert "password" in response.data
+    user.refresh_from_db()
+    assert user.check_password(PASSWORD)
+
+
 def test_logout_ends_the_session(api_client, as_user, user):
     as_user(user)
 
