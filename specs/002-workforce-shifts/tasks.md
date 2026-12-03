@@ -210,3 +210,16 @@ change the right function in one place. Do not reorder it after T029.
   create
 - Every refusal message in T015, T018, and T019 is asserted verbatim in its test, so the
   contract and the code cannot drift
+
+## Phase 8: Convergence
+
+- [x] T038 CRITICAL: Remove the private cross-context import of `apps.identity.services._take_admin_slot` from `tests/test_shifts.py` and the extra threaded test that uses it per Constitution Principle 1 (contradicts)
+- [x] T039 Add the deterministic `Shift.objects.create` patch from T023 to `tests/test_shifts.py` so the first writer blocks after its overlap check, assert the loser answers 400 with the overlap message, and prove the test fails when the revision bump is removed per SC-004 (partial)
+- [x] T040 Assert exactly one 204 and one 403 in both concurrent removal tests in `tests/test_accounts.py`, add the mixed delete while deactivate case, and add a short invariant comment to each per SC-008 (partial)
+- [x] T041 Add the missing US3 acceptance tests to `tests/test_shift_scope.py`: a regional manager POSTs a shift in each of two stores (201, 201) and reads both, and an admin creates, edits, and deletes a shift in any store per US3/AC1, US3/AC3, T024 (missing)
+- [x] T042 Add an end to end test that deletes a store holding shifts and asserts the shifts and the schedule are gone in the same operation per FR-024, Constitution Principle 4 (missing)
+- [x] T043 Add a test with one employee assigned to two stores and overlapping shifts in both stores, asserting the second create is refused per FR-007, Edge Cases (partial)
+- [x] T044 Add schedule pagination tests for the default 20, the 100 cap, and the 20 shift full week read in `tests/test_shift_scope.py` per FR-020, SC-001 (partial)
+- [x] T045 Add supervisor edit and delete tests to `tests/test_shifts.py` so all three write actions succeed for a supervisor per US2/AC9 (partial)
+- [x] T046 Reconcile `ScheduleRevision` in `src/apps/workforce/models.py` with T004 and `data-model.md`: remove the extra `store_id` field and unique index, make the store id the `_id` primary key, and keep the guard and cache key correct per T004, plan: data model (unrequested)
+- [x] T047 Call `require_action(actor, "shift.read")` in `ShiftList.get` and `ShiftDetail.get` so schedule read authorization resolves through the permission helper per SC-006, T002 (partial)

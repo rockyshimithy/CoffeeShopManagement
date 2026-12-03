@@ -155,11 +155,11 @@ def bump_store_revisions(store_ids) -> None:
     the update path.
     """
     for store_id in store_ids:
-        bumped = ScheduleRevision.objects.filter(store_id=store_id).update(
+        bumped = ScheduleRevision.objects.filter(pk=store_id).update(
             revision=F("revision") + 1
         )
         if not bumped:
-            ScheduleRevision.objects.create(store_id=store_id, revision=1)
+            ScheduleRevision.objects.create(pk=store_id, revision=1)
 
 
 def _refuse_identity_change(data: dict) -> None:

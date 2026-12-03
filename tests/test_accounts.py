@@ -625,26 +625,32 @@ def test_the_schedule_stops_listing_a_deleted_person(
 # Two removals at once (FR-027, SC-008)
 
 
-def _run_together(action, first, second):
-    """Run one call as each account against the other, starting at the same time."""
+def _run_together(action, first, second, other_action=None):
+    """Run one removal as each account against the other, starting at once.
+
+    ``force_authenticate`` keeps both actors live in memory for the whole race,
+    so the guard decides the outcome. A session login would let the loser come
+    back 401 once its own account is gone, which hides the 403 this asserts.
+    """
     barrier = threading.Barrier(2)
     statuses = []
     lock = threading.Lock()
+    other_action = other_action or action
 
-    def call(actor, target):
+    def call(actor, target, remove):
         client = APIClient()
-        client.force_login(actor)
+        client.force_authenticate(actor)
         try:
             barrier.wait(timeout=10)
-            response = action(client, target)
+            response = remove(client, target)
             with lock:
                 statuses.append(response.status_code)
         finally:
             connections.close_all()
 
     threads = [
-        threading.Thread(target=call, args=(first, second)),
-        threading.Thread(target=call, args=(second, first)),
+        threading.Thread(target=call, args=(first, second, action)),
+        threading.Thread(target=call, args=(second, first, other_action)),
     ]
     for thread in threads:
         thread.start()
@@ -655,20 +661,20 @@ def _run_together(action, first, second):
 
 @pytest.mark.django_db(transaction=True)
 def test_two_admins_deleting_each_other_leave_one(admin, make_user):
+    """SC-008: the guard row serializes two removals, so exactly one is refused."""
     peer = make_user(role=User.Role.ADMIN, email="peer@example.com")
 
     statuses = _run_together(
         lambda client, target: client.delete(detail_url(target)), admin, peer
     )
 
-    assert len(statuses) == 2
-    assert statuses.count(204) == 1
-    assert set(statuses) <= {204, 401, 403}
+    assert sorted(statuses) == [204, 403]
     assert User.objects.filter(role=User.Role.ADMIN, is_active=True).count() == 1
 
 
 @pytest.mark.django_db(transaction=True)
 def test_two_admins_deactivating_each_other_leave_one(admin, make_user):
+    """SC-008: deactivation is a removal, so two at once still leave one admin."""
     peer = make_user(role=User.Role.ADMIN, email="peer@example.com")
 
     statuses = _run_together(
@@ -679,6 +685,23 @@ def test_two_admins_deactivating_each_other_leave_one(admin, make_user):
         peer,
     )
 
-    assert statuses.count(200) == 1
-    assert set(statuses) <= {200, 401, 403}
+    assert sorted(statuses) == [200, 403]
+    assert User.objects.filter(role=User.Role.ADMIN, is_active=True).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_admin_deletes_while_the_other_deactivates(admin, make_user):
+    """SC-008: a delete and a deactivate are the same removal to the guard."""
+    peer = make_user(role=User.Role.ADMIN, email="peer@example.com")
+
+    statuses = _run_together(
+        lambda client, target: client.delete(detail_url(target)),
+        admin,
+        peer,
+        other_action=lambda client, target: client.patch(
+            detail_url(target), {"is_active": False}, format="json"
+        ),
+    )
+
+    assert sorted(statuses) in ([200, 403], [204, 403])
     assert User.objects.filter(role=User.Role.ADMIN, is_active=True).count() == 1

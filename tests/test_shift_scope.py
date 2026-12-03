@@ -1,6 +1,6 @@
 """User Story 1, and the reach half of User Story 3: the scoped schedule read."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.utils import timezone
@@ -20,6 +20,17 @@ def shift_url(shift):
 
 def window(start="2026-11-30T00:00:00Z", end="2026-12-07T00:00:00Z"):
     return {"from": start, "to": end}
+
+
+def shift_body(
+    profile, store, starts="2026-11-30T08:00:00Z", ends="2026-11-30T16:00:00Z"
+):
+    return {
+        "employee_id": str(profile.pk),
+        "store_id": str(store.pk),
+        "starts_at": starts,
+        "ends_at": ends,
+    }
 
 
 @pytest.fixture
@@ -327,6 +338,49 @@ def test_a_new_store_is_schedulable_by_the_region_at_once(as_user, regional, adm
     assert response.data["store_name"] == "Riverside"
 
 
+def test_a_regional_manager_posts_a_shift_in_each_store(
+    as_user, regional, cashier_employee, uptown_employee, downtown, uptown
+):
+    downtown_created = as_user(regional).post(
+        SHIFTS, shift_body(cashier_employee, downtown), format="json"
+    )
+    uptown_created = as_user(regional).post(
+        SHIFTS, shift_body(uptown_employee, uptown), format="json"
+    )
+
+    response = as_user(regional).get(SHIFTS, window())
+
+    assert downtown_created.status_code == 201
+    assert uptown_created.status_code == 201
+    assert response.status_code == 200
+    assert response.data["count"] == 2
+    assert {row["store_name"] for row in response.data["results"]} == {
+        "Downtown",
+        "Uptown",
+    }
+
+
+def test_an_admin_creates_edits_and_deletes_in_any_store(
+    as_user, admin, uptown_employee, uptown
+):
+    created = as_user(admin).post(
+        SHIFTS, shift_body(uptown_employee, uptown), format="json"
+    )
+    url = f"{SHIFTS}{created.data['id']}/"
+
+    edited = as_user(admin).patch(
+        url, {"ends_at": "2026-11-30T17:00:00Z"}, format="json"
+    )
+    deleted = as_user(admin).delete(url)
+    gone = as_user(admin).get(url)
+
+    assert created.status_code == 201
+    assert edited.status_code == 200
+    assert edited.data["ends_at"] == "2026-11-30T17:00:00Z"
+    assert deleted.status_code == 204
+    assert gone.status_code == 404
+
+
 def test_a_supervisor_reads_their_store(
     as_user, supervisor, downtown, make_shift, make_employee
 ):
@@ -336,3 +390,61 @@ def test_a_supervisor_reads_their_store(
 
     assert response.status_code == 200
     assert response.data["count"] == 1
+
+
+# Pagination (FR-020, SC-001)
+
+
+def fill_store_week(store, make_shift, make_employee, make_user, count):
+    """Create ``count`` one hour shifts inside the test week, across four people."""
+    people = [
+        make_employee(user=make_user(role=User.Role.BARISTA, stores=[store]))
+        for _ in range(4)
+    ]
+    base = datetime(2026, 11, 30, tzinfo=UTC)
+    return [
+        make_shift(
+            employee=people[index % len(people)],
+            store=store,
+            starts_at=base + timedelta(hours=index),
+            ends_at=base + timedelta(hours=index + 1),
+        )
+        for index in range(count)
+    ]
+
+
+def test_a_barista_reads_a_twenty_shift_week_in_one_page(
+    as_user, cashier, downtown, make_shift, make_employee, make_user
+):
+    """SC-001: a full week of 20 shifts arrives in the one default page."""
+    fill_store_week(downtown, make_shift, make_employee, make_user, 20)
+
+    response = as_user(cashier).get(SHIFTS, window())
+
+    assert response.status_code == 200
+    assert response.data["count"] == 20
+    assert len(response.data["results"]) == 20
+    assert response.data["next"] is None
+
+
+def test_the_schedule_default_page_is_20(
+    as_user, cashier, downtown, make_shift, make_employee, make_user
+):
+    fill_store_week(downtown, make_shift, make_employee, make_user, 25)
+
+    response = as_user(cashier).get(SHIFTS, window())
+
+    assert response.data["count"] == 25
+    assert len(response.data["results"]) == 20
+    assert response.data["next"] is not None
+
+
+def test_the_schedule_page_size_is_capped_at_100(
+    as_user, cashier, downtown, make_shift, make_employee, make_user
+):
+    fill_store_week(downtown, make_shift, make_employee, make_user, 105)
+
+    response = as_user(cashier).get(SHIFTS, {**window(), "page_size": 500})
+
+    assert response.data["count"] == 105
+    assert len(response.data["results"]) == 100

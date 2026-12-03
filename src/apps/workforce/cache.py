@@ -21,9 +21,7 @@ SNAPSHOT_TTL = timedelta(hours=1)
 def scope_revisions(store_ids) -> dict:
     """The revision of every store in scope, missing stores counting as zero."""
     return dict(
-        ScheduleRevision.objects.filter(store_id__in=store_ids).values_list(
-            "store_id", "revision"
-        )
+        ScheduleRevision.objects.filter(pk__in=store_ids).values_list("pk", "revision")
     )
 
 

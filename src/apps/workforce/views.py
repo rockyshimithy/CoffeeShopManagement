@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.utils.urls import replace_query_param
 from rest_framework.views import APIView
 
-from apps.identity.permissions import require_store_access
+from apps.identity.permissions import require_action, require_store_access
 from core.pagination import StandardPagination
 from core.shortcuts import object_id_or_404
 
@@ -34,6 +34,7 @@ class ShiftList(APIView):
     """
 
     def get(self, request):
+        require_action(request.user, "shift.read")
         store_id, start, end = parse_window(request.query_params)
         paginator = StandardPagination()
         page_size = paginator.get_page_size(request) or paginator.page_size
@@ -66,6 +67,7 @@ class ShiftDetail(APIView):
         return shift
 
     def get(self, request, *args, **kwargs):
+        require_action(request.user, "shift.read")
         return Response(ShiftSerializer(self.get_object()).data)
 
     def patch(self, request, *args, **kwargs):

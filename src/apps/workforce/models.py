@@ -1,5 +1,4 @@
 from django.db import models
-from django_mongodb_backend.fields import ObjectIdField
 
 
 class Shift(models.Model):
@@ -34,18 +33,19 @@ class Shift(models.Model):
 class ScheduleRevision(models.Model):
     """Per store counter with two jobs: the overlap write guard and the cache key.
 
-    Every shift write bumps the row of each store the employee belongs to. Two
-    concurrent writes for one employee therefore always share a document, which
-    is what makes MongoDB abort one of them instead of letting both pass the
-    overlap check. The same number is part of the schedule cache key, so a
-    committed write makes every earlier cached page unreachable.
+    The store id is the document's ``_id``: one counter row per store, created
+    with the store id as its primary key. Every shift write bumps the row of
+    each store the employee belongs to. Two concurrent writes for one employee
+    therefore always share a document, which is what makes MongoDB abort one of
+    them instead of letting both pass the overlap check. The same number is part
+    of the schedule cache key, so a committed write makes every earlier cached
+    page unreachable.
     """
 
-    store_id = ObjectIdField(unique=True)
     revision = models.PositiveIntegerField(default=0)
 
     def __str__(self):
-        return f"{self.store_id}: {self.revision}"
+        return f"{self.pk}: {self.revision}"
 
 
 class ScheduleSnapshot(models.Model):
