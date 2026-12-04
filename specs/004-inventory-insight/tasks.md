@@ -220,4 +220,4 @@ passed, including the cleanup.
 
 ## Phase 8: Convergence
 
-- [ ] T028 Reseed the SC-008 timing test so all 10,000 events fall inside the 30-day window it queries, assert that in-range total before the timed GET, and re-measure the one second bound, per FR-032, SC-008, T014 (partial)
+- [x] T028 Reseed the SC-008 timing test so all 10,000 events fall inside the 30-day window it queries, assert that in-range total before the timed GET, and re-measure the one second bound, per FR-032, SC-008, T014 (partial)

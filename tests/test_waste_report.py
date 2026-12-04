@@ -294,16 +294,18 @@ def test_ten_thousand_events_under_one_second(
     admin, make_product, make_stock, make_events, window
 ):
     stock = make_stock(product=make_product())
-    step = timedelta(minutes=10)
+    # 4 minute steps keep all 10,000 events inside the 30 day window: the
+    # 8 hour offset plus 9,999 x 4 minutes is 40,476 minutes, under 43,200.
+    step = timedelta(minutes=4)
     make_events(3000, stock=stock, type=Movement.WASTE, quantity=Decimal(1), step=step)
     make_events(
         7000, stock=stock, type=Movement.RECEIVED, quantity=Decimal(1), step=step
     )
-    params = {
-        "start": iso(START),
-        "end": iso(START + timedelta(days=30)),
-        "page_size": "100",
-    }
+    end = START + timedelta(days=30)
+    params = {"start": iso(START), "end": iso(end), "page_size": "100"}
+
+    in_range = StockEvent.objects.filter(at__gte=START, at__lte=end)
+    assert in_range.count() == 10000
 
     started = time.perf_counter()
     response = admin.get(REPORT, params)
