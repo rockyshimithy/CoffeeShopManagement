@@ -289,3 +289,44 @@ Two changes landed outside this feature's own files:
 Final state: **227 tests pass**, up from 162, and `ruff check` with `ruff format --check` is
 clean on 97 files. The quickstart was executed end to end against a real server as 38 explicit
 checks, all of which passed without needing a correction to the document.
+
+## Phase 9: Convergence
+
+- [x] T044 Refuse a negative or over-precise counted number with the named message on the `counted` field, and assert the message verbatim in `tests/test_stock_counts.py` per FR-010, plan: contracts/api.md (partial)
+- [x] T045 Route movement quantity scale validation through `validate_quantity` so an over-precise value answers the named QUANTITY_ERROR message, and assert the exact text in `tests/test_stock_movements.py` per FR-008, T017 (partial)
+- [x] T046 Add a finite guard to `validate_quantity` that raises a DRF ValidationError, and add non-finite cases to the movement and count tests per FR-008, FR-010, T017 (partial)
+- [x] T047 Keep `Stock.last_event_at` equal to the newest event instant when a backdated movement is accepted, and cover out-of-order movements in `tests/test_stock_movements.py` per FR-004, spec: Edge Cases (partial)
+- [x] T048 Add the recording-order tiebreaker to `derived_discrepancy` COUNT ordering and include same-instant movements, then add a same-instant test per FR-019, spec: Edge Cases (partial)
+- [x] T049 Reconcile the multi-line online sale in `apply_online_sale` with FR-020 and US2/AC3, and record the justified scope rather than changing checkout behaviour per FR-020, US2/AC3 (contradicts)
+- [x] T050 Reconcile the missing `src/apps/inventory/filters.py` named in the plan with the inline query parsing in `views.py`, and justify or extract it per plan: Project Structure (partial)
+- [x] T051 Review and justify the M3 and M4 surfaces in 003's named modules that 003's spec, plan, and tasks do not call for, without removing code owned by later features per plan: Project Structure (unrequested)
+
+## Convergence resolutions
+
+All eight tasks closed on 2026-12-03. Five changed code and three record a justified
+deviation. The suite is **376 passing**, up 16 cases from 360, and `ruff check` with
+`ruff format --check` is clean on 129 files.
+
+| Task | What closed it | Where |
+|---|---|---|
+| T044 | A count's refusal names `counted` and its scale is judged by `validate_quantity`, so the contract sentence is the one a client sees. | `validate_quantity(..., field="counted")` called from `_record`; `-1` and `2.7515` asserted verbatim in `tests/test_stock_counts.py`. |
+| T045 | The write quantity field no longer enforces three decimal places, so `validate_quantity` answers with `QUANTITY_ERROR` instead of DRF's own sentence. | `UnscaledQuantityField` in `serializers.py`; `2.7515` asserted verbatim on `quantity` in `tests/test_stock_movements.py`. |
+| T046 | `validate_quantity` refuses a non-finite value with a DRF `ValidationError` before any comparison, because `Decimal("NaN") < 0` raises `decimal.InvalidOperation`. | Guard tests for NaN and both infinities on both write shapes; the endpoint tests also refuse them as a 400 on the field. The serializer still rejects a non-finite literal first, so those endpoint cases assert the field, not the sentence. |
+| T047 | `last_event_at` advances only forward, through one conditional update shared by counts and movements. | `_touch_last_event` in `services.py`; `test_a_backdated_movement_keeps_the_newest_instant`. |
+| T048 | `derived_discrepancy` orders counts by `("-at", "-id")` and includes a movement recorded after the previous count at the same instant. | `Q(at=previous.at, id__gt=previous.pk)`; two same-instant tests in `tests/test_stock_counts.py`. The tiebreak assumes one writer process, which is what makes an ObjectId's counter bytes follow recording order; the history lists already make the same assumption. |
+| T049 | Recorded, not changed. FR-020 governs one stock API request. A checkout is one order operation that changes one online row per order line, and MACRO decision 33 (2026-11-27) makes that transaction all or nothing. | No change to `apply_online_sale` or `commerce.services.create_order`. |
+| T050 | Recorded, not extracted. The five views need different query subsets, and 004 T018 names `views.py` as the place for this parsing. A `filters.py` would add an indirection each view has to configure and remove no real duplication. | `StockList`, `StockLow`, `StockEventList`, `WasteReport`, `ActivityFeed`, all sharing `_object_id` and `_page_args`. |
+| T051 | Reviewed, nothing removed. Every M3 and M4 surface in 003's modules is requested work from 004 or 005. | Ownership table below. |
+
+No surface in 003's named modules is unrequested. Each one traces to a task in the feature
+that added it:
+
+| Surface | Owning task |
+|---|---|
+| `event_scope`, `enrich_events`, `waste_totals` | 004 T002, T003, T007 |
+| `EventReadSerializer` | 004 T004 |
+| `WasteTotalSerializer`, `WasteReportQuerySerializer` | 004 T009 |
+| `WasteReport`, `ActivityFeed`, and their two routes | 004 T010, T011, T015, T016 |
+| `Overdraw`, `apply_online_sale`, `online_quantities` | 005 T007 |
+| `StockShortage` and the named 409 shortage sentence | 005 T042 |
+| `Product.sellable`, `Product.image`, `public_reads`, `products_for_sale`, `create_product`, `product_named` | 005 T003, T004, T005, T036 |

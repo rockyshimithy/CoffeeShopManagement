@@ -5,6 +5,20 @@ from core.fields import ObjectIdField, QuantityField
 from .models import Pool, Stock, StockEvent
 
 
+class UnscaledQuantityField(QuantityField):
+    """A write quantity whose scale and finiteness ``validate_quantity`` judges.
+
+    The contract names one sentence per refusal, on the field the client sent
+    (T044, T045). A serializer that enforced ``decimal_places`` would answer
+    first with a different sentence, so that rule is left to the domain rule.
+    ``max_digits`` still bounds the magnitude at the stored width.
+    """
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("decimal_places", None)
+        super().__init__(**kwargs)
+
+
 class StockSerializer(serializers.ModelSerializer):
     """The read shape of one pool's number.
 
@@ -166,7 +180,7 @@ class MovementWriteSerializer(serializers.Serializer):
     pool = serializers.ChoiceField(choices=Pool.choices)
     store = ObjectIdField(required=False, allow_null=True)
     type = serializers.ChoiceField(choices=["RECEIVED", "SOLD", "WASTE"])
-    quantity = QuantityField()
+    quantity = UnscaledQuantityField()
     note = serializers.CharField(required=False, allow_blank=True, default="")
     at = serializers.DateTimeField(required=False, allow_null=True)
 
@@ -188,7 +202,7 @@ class CountWriteSerializer(serializers.Serializer):
     product = ObjectIdField()
     pool = serializers.ChoiceField(choices=Pool.choices)
     store = ObjectIdField(required=False, allow_null=True)
-    counted = QuantityField()
+    counted = UnscaledQuantityField()
     note = serializers.CharField(required=False, allow_blank=True, default="")
     at = serializers.DateTimeField(required=False, allow_null=True)
 

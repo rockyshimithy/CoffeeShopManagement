@@ -233,7 +233,7 @@ def _record(
         validate_quantity(quantity)
         validate_note(movement_type, note)
     else:
-        validate_quantity(counted, allow_zero=True)
+        validate_quantity(counted, allow_zero=True, field="counted")
 
     instant = at or timezone.now()
     by_name = _display_name(actor)
@@ -252,8 +252,8 @@ def _record(
                     current_stock=counted,
                     last_count=counted,
                     last_count_at=instant,
-                    last_event_at=instant,
                 )
+                _touch_last_event(row, instant)
                 return _event(
                     row,
                     kind=kind,
@@ -310,14 +310,15 @@ def _apply_line(
     validate_instant(instant, row.last_count_at)
     if movement_type in SUBTRACTING:
         updated = Stock.objects.filter(pk=row.pk, current_stock__gte=quantity).update(
-            current_stock=F("current_stock") - quantity, last_event_at=instant
+            current_stock=F("current_stock") - quantity
         )
         if not updated:
             raise Overdraw(row.product_id)
     else:
         Stock.objects.filter(pk=row.pk).update(
-            current_stock=F("current_stock") + quantity, last_event_at=instant
+            current_stock=F("current_stock") + quantity
         )
+    _touch_last_event(row, instant)
     return _event(
         row,
         kind=EventKind.MOVEMENT,
@@ -328,6 +329,18 @@ def _apply_line(
         actor_name=actor_name,
         note=note,
     )
+
+
+def _touch_last_event(row, instant) -> None:
+    """Move ``last_event_at`` forward only, never back (FR-004).
+
+    A backdated movement is allowed before any count exists, and it must not
+    make an older instant look like the newest event. The condition lives in
+    the match, so two writers cannot rewind each other either.
+    """
+    Stock.objects.filter(pk=row.pk).filter(
+        Q(last_event_at__isnull=True) | Q(last_event_at__lt=instant)
+    ).update(last_event_at=instant)
 
 
 def _event(
@@ -406,28 +419,30 @@ def derived_discrepancy(stock: Stock):
     that was never recorded. The previous baseline is the older of the two newest
     COUNT events, and everything between them is the number the movements
     predicted.
+
+    Equal instants are resolved by recording order, which the ObjectId carries.
+    A movement recorded after the previous count at the same instant belongs to
+    the new window; one recorded before it belongs to the old one (FR-019).
     """
     counts = list(
         StockEvent.objects.filter(stock_id=stock.pk, kind=EventKind.COUNT).order_by(
-            "-at"
+            "-at", "-id"
         )[:2]
     )
     if not counts:
         return None
     newest = counts[0]
-    if len(counts) == 1:
-        baseline = 0
-        window_start = None
-    else:
-        baseline = counts[1].counted
-        window_start = counts[1].at
-
     movements = StockEvent.objects.filter(stock_id=stock.pk, kind=EventKind.MOVEMENT)
-    if window_start is not None:
-        movements = movements.filter(at__gt=window_start)
-    expected = baseline
-    for event in movements.values_list("type", "quantity"):
-        movement_type, quantity = event
+    if len(counts) == 1:
+        expected = 0
+    else:
+        previous = counts[1]
+        expected = previous.counted
+        movements = movements.filter(
+            Q(at__gt=previous.at) | Q(at=previous.at, id__gt=previous.pk)
+        )
+
+    for movement_type, quantity in movements.values_list("type", "quantity"):
         if movement_type in SUBTRACTING:
             expected -= quantity
         else:

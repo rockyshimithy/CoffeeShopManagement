@@ -3,10 +3,12 @@
 from decimal import Decimal
 
 import pytest
+from rest_framework import serializers
 
 from apps.identity.models import User
 from apps.inventory.models import EventKind, Stock, StockEvent
 from apps.inventory.services import derived_discrepancy
+from apps.inventory.validators import COUNTED_ERROR, validate_quantity
 
 pytestmark = pytest.mark.django_db
 
@@ -100,8 +102,47 @@ def test_a_negative_count_is_refused(shelf, make_stock):
     response = record(client, product, store, counted="-1")
 
     assert response.status_code == 400
+    assert response.json()["counted"] == [COUNTED_ERROR]
     stock.refresh_from_db()
     assert stock.current_stock == Decimal(4)
+    assert StockEvent.objects.count() == 0
+
+
+def test_an_over_precise_count_is_refused(shelf, make_stock):
+    client, store, product = shelf
+    stock = make_stock(product=product, store=store, current_stock=Decimal(4))
+
+    response = record(client, product, store, counted="2.7515")
+
+    assert response.status_code == 400
+    assert response.json()["counted"] == [COUNTED_ERROR]
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal(4)
+    assert StockEvent.objects.count() == 0
+
+
+@pytest.mark.parametrize("counted", ["NaN", "Infinity", "-Infinity"])
+def test_a_non_finite_count_is_refused(shelf, make_stock, counted):
+    """The serializer refuses the literal; ``validate_quantity`` guards services."""
+    client, store, product = shelf
+    stock = make_stock(product=product, store=store, current_stock=Decimal(4))
+
+    response = record(client, product, store, counted=counted)
+
+    assert response.status_code == 400
+    assert "counted" in response.json()
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal(4)
+    assert StockEvent.objects.count() == 0
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_the_count_rule_refuses_a_non_finite_number(value):
+    """The guard names ``counted``, because that is the field a client sent (FR-010)."""
+    with pytest.raises(serializers.ValidationError) as raised:
+        validate_quantity(Decimal(value), allow_zero=True, field="counted")
+
+    assert raised.value.detail == {"counted": [COUNTED_ERROR]}
 
 
 @pytest.mark.parametrize(("field", "value"), [("type", "RECEIVED"), ("quantity", "3")])
@@ -199,4 +240,30 @@ def test_a_second_count_measures_only_its_own_window(shelf):
     stock = Stock.objects.get()
 
     assert stock.current_stock == Decimal(13)
+    assert derived_discrepancy(stock) == Decimal("1.000")
+
+
+def test_a_movement_at_the_previous_count_instant_counts_in_the_new_window(shelf):
+    """Same instant, later record: the movement belongs to the new window (FR-019)."""
+    client, store, product = shelf
+    record(client, product, store, counted="10", at="2026-11-26T10:00:00Z")
+    move(client, product, store, quantity="2", at="2026-11-26T10:00:00Z")
+    record(client, product, store, counted="11", at="2026-11-26T11:00:00Z")
+
+    stock = Stock.objects.get()
+
+    assert stock.current_stock == Decimal(11)
+    assert derived_discrepancy(stock) == Decimal("1.000")
+
+
+def test_the_newest_of_two_counts_at_one_instant_is_the_later_record(shelf):
+    """Equal instants are resolved by recording order, so the newest count is clear."""
+    client, store, product = shelf
+    record(client, product, store, counted="10", at="2026-11-26T10:00:00Z")
+    move(client, product, store, quantity="2", at="2026-11-26T11:00:00Z")
+    record(client, product, store, counted="11", at="2026-11-26T10:00:00Z")
+
+    stock = Stock.objects.get()
+
+    assert stock.current_stock == Decimal(11)
     assert derived_discrepancy(stock) == Decimal("1.000")

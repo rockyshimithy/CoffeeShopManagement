@@ -34,13 +34,21 @@ def validate_pool(pool_type, store_id) -> None:
         raise serializers.ValidationError({"store": [POOL_ERROR]})
 
 
-def validate_quantity(value: Decimal, *, allow_zero: bool = False) -> None:
-    """Positive (or zero for a count), finite, and no finer than thousandths."""
+def validate_quantity(
+    value: Decimal, *, allow_zero: bool = False, field: str = "quantity"
+) -> None:
+    """Positive (or zero for a count), finite, and no finer than thousandths.
+
+    ``field`` is ``counted`` for a count, because FR-010 names that field and a
+    client reads the key, not the sentence. The finiteness test comes first:
+    comparing a NaN with zero raises ``decimal.InvalidOperation``, which is not
+    a refusal a caller can act on (T044 to T046).
+    """
     message = COUNTED_ERROR if allow_zero else QUANTITY_ERROR
-    if value < 0 or (value == 0 and not allow_zero):
-        raise serializers.ValidationError({"quantity": [message]})
+    if not value.is_finite() or value < 0 or (value == 0 and not allow_zero):
+        raise serializers.ValidationError({field: [message]})
     if value != value.quantize(SMALLEST):
-        raise serializers.ValidationError({"quantity": [message]})
+        raise serializers.ValidationError({field: [message]})
 
 
 def validate_note(movement_type, note) -> None:

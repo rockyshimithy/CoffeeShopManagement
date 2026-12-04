@@ -4,11 +4,13 @@ from decimal import Decimal
 
 import pytest
 from django.db import DatabaseError
+from rest_framework import serializers
 
 from apps.identity.models import User
 from apps.identity.permissions import ROLE_DENIED
 from apps.inventory.models import EventKind, Stock, StockEvent
 from apps.inventory.services import CONFLICT, STOCK_ATTEMPTS
+from apps.inventory.validators import QUANTITY_ERROR, validate_quantity
 
 pytestmark = pytest.mark.django_db
 
@@ -74,10 +76,40 @@ def test_bad_quantity_is_refused(
     )
 
     assert response.status_code == 400
+    assert response.json()["quantity"] == [QUANTITY_ERROR]
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal(10)
+    assert StockEvent.objects.count() == 0
+
+
+@pytest.mark.parametrize("quantity", ["NaN", "Infinity", "-Infinity"])
+def test_a_non_finite_quantity_is_refused(
+    as_user, make_store, make_product, make_stock, make_user, quantity
+):
+    """The serializer refuses the literal; ``validate_quantity`` guards services."""
+    store = make_store()
+    product = make_product()
+    stock = make_stock(product=product, store=store, current_stock=Decimal(10))
+    manager = make_user(role=User.Role.MANAGER, stores=[store])
+
+    response = as_user(manager).post(
+        MOVEMENTS, movement_body(product, store, quantity=quantity), format="json"
+    )
+
+    assert response.status_code == 400
     assert "quantity" in response.json()
     stock.refresh_from_db()
     assert stock.current_stock == Decimal(10)
     assert StockEvent.objects.count() == 0
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_the_quantity_rule_refuses_a_non_finite_number(value):
+    """A service caller that skips the serializer still gets a DRF refusal (FR-008)."""
+    with pytest.raises(serializers.ValidationError) as raised:
+        validate_quantity(Decimal(value))
+
+    assert raised.value.detail == {"quantity": [QUANTITY_ERROR]}
 
 
 def test_quantity_is_exact_on_a_repeated_read(
@@ -240,6 +272,39 @@ def test_history_is_newest_first(as_user, make_store, make_product, make_user):
     assert response.status_code == 200
     quantities = [row["quantity"] for row in response.json()["results"]]
     assert quantities == ["3", "2"]
+
+
+def test_a_backdated_movement_keeps_the_newest_instant(
+    as_user, make_store, make_product, make_stock, make_user
+):
+    """FR-004: ``last_event_at`` is the newest event instant, not the last write."""
+    store = make_store()
+    product = make_product()
+    stock = make_stock(product=product, store=store, current_stock=Decimal(10))
+    manager = make_user(role=User.Role.MANAGER, stores=[store])
+    client = as_user(manager)
+
+    newer = client.post(
+        MOVEMENTS,
+        movement_body(product, store, quantity="2", at="2026-11-26T12:00:00Z"),
+        format="json",
+    )
+    older = client.post(
+        MOVEMENTS,
+        movement_body(product, store, quantity="3", at="2026-11-26T09:00:00Z"),
+        format="json",
+    )
+
+    assert newer.status_code == 201, newer.content
+    assert older.status_code == 201, older.content
+    events = list(StockEvent.objects.order_by("at"))
+    stock.refresh_from_db()
+    assert [event.quantity for event in events] == [Decimal(3), Decimal(2)]
+    assert stock.current_stock == Decimal(15)
+    assert stock.last_event_at == events[-1].at
+    assert (
+        older.json()["stock"]["last_event_at"] == newer.json()["stock"]["last_event_at"]
+    )
 
 
 def test_waste_subtracts_and_keeps_the_note(
