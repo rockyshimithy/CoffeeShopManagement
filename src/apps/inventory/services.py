@@ -418,11 +418,14 @@ def derived_discrepancy(stock: Stock):
     so a positive number is stock that went missing and a negative one is stock
     that was never recorded. The previous baseline is the older of the two newest
     COUNT events, and everything between them is the number the movements
-    predicted.
+    predicted. The window closes at the newest count, so a movement accepted
+    after it cannot change this gap; that movement belongs to the next window
+    (FR-019, US4/AC4).
 
     Equal instants are resolved by recording order, which the ObjectId carries.
     A movement recorded after the previous count at the same instant belongs to
-    the new window; one recorded before it belongs to the old one (FR-019).
+    the new window; a movement recorded after the newest count at the same
+    instant belongs to the next one. Both ends use one rule.
     """
     counts = list(
         StockEvent.objects.filter(stock_id=stock.pk, kind=EventKind.COUNT).order_by(
@@ -432,7 +435,9 @@ def derived_discrepancy(stock: Stock):
     if not counts:
         return None
     newest = counts[0]
-    movements = StockEvent.objects.filter(stock_id=stock.pk, kind=EventKind.MOVEMENT)
+    movements = StockEvent.objects.filter(
+        stock_id=stock.pk, kind=EventKind.MOVEMENT
+    ).filter(Q(at__lt=newest.at) | Q(at=newest.at, id__lt=newest.pk))
     if len(counts) == 1:
         expected = 0
     else:

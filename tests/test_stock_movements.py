@@ -9,8 +9,15 @@ from rest_framework import serializers
 from apps.identity.models import User
 from apps.identity.permissions import ROLE_DENIED
 from apps.inventory.models import EventKind, Stock, StockEvent
-from apps.inventory.services import CONFLICT, STOCK_ATTEMPTS
-from apps.inventory.validators import QUANTITY_ERROR, validate_quantity
+from apps.inventory.services import CONFLICT, OVERDRAW, STOCK_ATTEMPTS
+from apps.inventory.validators import (
+    FUTURE_ERROR,
+    NOTE_ERROR,
+    POOL_ERROR,
+    QUANTITY_ERROR,
+    SOLD_BRANCH_ERROR,
+    validate_quantity,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -350,7 +357,7 @@ def test_waste_larger_than_the_shelf_is_refused(
     )
 
     assert response.status_code == 400
-    assert "quantity" in response.json()
+    assert response.json()["quantity"] == [OVERDRAW]
     stock.refresh_from_db()
     assert stock.current_stock == Decimal(10)
     assert StockEvent.objects.count() == 0
@@ -391,7 +398,7 @@ def test_waste_needs_a_note(
     )
 
     assert response.status_code == 400
-    assert "note" in response.json()
+    assert response.json()["note"] == [NOTE_ERROR]
     stock.refresh_from_db()
     assert stock.current_stock == Decimal(10)
     assert StockEvent.objects.count() == 0
@@ -412,10 +419,81 @@ def test_a_sale_in_a_branch_pool_is_refused(
     )
 
     assert response.status_code == 400
-    assert "type" in response.json()
+    assert response.json()["type"] == [SOLD_BRANCH_ERROR]
     stock.refresh_from_db()
     assert stock.current_stock == Decimal(10)
     assert StockEvent.objects.count() == 0
+
+
+@pytest.mark.parametrize(
+    ("pool", "with_store"),
+    [("BRANCH", False), ("ONLINE", True)],
+)
+def test_a_pool_and_a_store_that_disagree_name_the_rule(
+    as_user, make_store, make_product, make_user, pool, with_store
+):
+    store = make_store()
+    product = make_product()
+    admin = make_user(role=User.Role.ADMIN, stores=[store])
+
+    response = as_user(admin).post(
+        MOVEMENTS,
+        movement_body(product, store if with_store else None, pool=pool),
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["store"] == [POOL_ERROR]
+    assert Stock.objects.count() == 0
+
+
+def test_a_future_movement_instant_is_refused(
+    as_user, make_store, make_product, make_stock, make_user
+):
+    """FR-014: a movement cannot be dated after now."""
+    store = make_store()
+    product = make_product()
+    stock = make_stock(product=product, store=store, current_stock=Decimal(10))
+    manager = make_user(role=User.Role.MANAGER, stores=[store])
+
+    response = as_user(manager).post(
+        MOVEMENTS,
+        movement_body(product, store, quantity="1", at="2999-01-01T00:00:00Z"),
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["at"] == [FUTURE_ERROR]
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal(10)
+    assert StockEvent.objects.count() == 0
+
+
+def test_two_deliveries_at_one_instant_are_both_kept(
+    as_user, make_store, make_product, make_user
+):
+    """Edge Cases, FR-007: the instant is not a key, so both events stand."""
+    store = make_store()
+    product = make_product()
+    manager = make_user(role=User.Role.MANAGER, stores=[store])
+    client = as_user(manager)
+    at = "2026-11-26T08:00:00Z"
+
+    first = client.post(
+        MOVEMENTS, movement_body(product, store, quantity="2", at=at), format="json"
+    )
+    second = client.post(
+        MOVEMENTS, movement_body(product, store, quantity="3", at=at), format="json"
+    )
+
+    assert first.status_code == 201, first.content
+    assert second.status_code == 201, second.content
+    assert second.json()["stock"]["current_stock"] == "5"
+    stock = Stock.objects.get()
+    assert stock.current_stock == Decimal(5)
+    assert StockEvent.objects.filter(kind=EventKind.MOVEMENT).count() == 2
+    history = client.get(f"/api/stock/{stock.pk}/events/").json()["results"]
+    assert [row["quantity"] for row in history] == ["3", "2"]
 
 
 def test_exhausted_retries_leave_a_resendable_conflict(

@@ -8,7 +8,12 @@ from rest_framework import serializers
 from apps.identity.models import User
 from apps.inventory.models import EventKind, Stock, StockEvent
 from apps.inventory.services import derived_discrepancy
-from apps.inventory.validators import COUNTED_ERROR, validate_quantity
+from apps.inventory.validators import (
+    BACKDATED_ERROR,
+    COUNTED_ERROR,
+    FUTURE_ERROR,
+    validate_quantity,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -176,9 +181,23 @@ def test_a_movement_before_the_newest_count_is_refused(shelf, make_stock):
     response = move(client, product, store, quantity="1", at="2026-11-26T09:30:00Z")
 
     assert response.status_code == 400
-    assert "at" in response.json()
+    assert response.json()["at"] == [BACKDATED_ERROR]
     stock.refresh_from_db()
     assert stock.current_stock == Decimal(6)
+
+
+def test_a_future_count_instant_is_refused(shelf, make_stock):
+    """FR-014: an observation cannot be dated after now, on either write shape."""
+    client, store, product = shelf
+    stock = make_stock(product=product, store=store, current_stock=Decimal(4))
+
+    response = record(client, product, store, counted="9", at="2999-01-01T00:00:00Z")
+
+    assert response.status_code == 400
+    assert response.json()["at"] == [FUTURE_ERROR]
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal(4)
+    assert StockEvent.objects.count() == 0
 
 
 def test_a_movement_after_the_newest_count_is_accepted(shelf, make_stock):
@@ -260,10 +279,46 @@ def test_the_newest_of_two_counts_at_one_instant_is_the_later_record(shelf):
     """Equal instants are resolved by recording order, so the newest count is clear."""
     client, store, product = shelf
     record(client, product, store, counted="10", at="2026-11-26T10:00:00Z")
-    move(client, product, store, quantity="2", at="2026-11-26T11:00:00Z")
+    move(client, product, store, quantity="2", at="2026-11-26T10:00:00Z")
     record(client, product, store, counted="11", at="2026-11-26T10:00:00Z")
 
     stock = Stock.objects.get()
 
     assert stock.current_stock == Decimal(11)
     assert derived_discrepancy(stock) == Decimal("1.000")
+
+
+def test_a_movement_after_the_newest_count_does_not_change_the_gap(shelf):
+    """FR-019, US4/AC4: the gap closed at the count, so a later delivery is outside."""
+    client, store, product = shelf
+    move(client, product, store, quantity="6", at="2026-11-26T08:00:00Z")
+    record(client, product, store, counted="5", at="2026-11-26T10:00:00Z")
+    stock = Stock.objects.get()
+    gap = derived_discrepancy(stock)
+    assert gap == Decimal("1.000")
+
+    response = move(client, product, store, quantity="7", at="2026-11-26T11:00:00Z")
+
+    assert response.status_code == 201, response.content
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal("12.000")
+    assert derived_discrepancy(stock) == gap
+
+
+def test_a_movement_recorded_after_the_count_at_the_same_instant_is_outside_the_gap(
+    shelf,
+):
+    """Equal instants use recording order, so a later-recorded movement is next."""
+    client, store, product = shelf
+    move(client, product, store, quantity="6", at="2026-11-26T08:00:00Z")
+    record(client, product, store, counted="5", at="2026-11-26T10:00:00Z")
+    stock = Stock.objects.get()
+    gap = derived_discrepancy(stock)
+    assert gap == Decimal("1.000")
+
+    response = move(client, product, store, quantity="7", at="2026-11-26T10:00:00Z")
+
+    assert response.status_code == 201, response.content
+    stock.refresh_from_db()
+    assert stock.current_stock == Decimal("12.000")
+    assert derived_discrepancy(stock) == gap

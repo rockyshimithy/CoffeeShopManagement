@@ -330,3 +330,23 @@ that added it:
 | `Overdraw`, `apply_online_sale`, `online_quantities` | 005 T007 |
 | `StockShortage` and the named 409 shortage sentence | 005 T042 |
 | `Product.sellable`, `Product.image`, `public_reads`, `products_for_sale`, `create_product`, `product_named` | 005 T003, T004, T005, T036 |
+
+## Phase 10: Convergence
+
+- [x] T052 Bound the `derived_discrepancy` movement window to instants at or before the newest COUNT, keep the recording order tiebreaker, and add a test that a movement accepted after the newest count does not change the derived gap per FR-019, US4/AC4, SC-002, T033 (partial)
+- [x] T053 Assert the six remaining named refusal sentences verbatim in `tests/test_stock_movements.py` and `tests/test_stock_counts.py`, and add an endpoint test that a future `at` answers 400 on both write shapes per FR-014, FR-013, FR-012, FR-009, plan: contracts/api.md, tasks.md Notes (partial)
+- [x] T054 Add a test that two deliveries with the same `at` are both stored, both counted in `current_stock`, and both appear in the history per spec: Edge Cases, FR-007 (partial)
+- [x] T055 Add a threaded test that a delivery and a count racing on one row leave `current_stock` equal to the newest count plus every movement accepted after it per spec: Edge Cases, SC-004, FR-024 (partial)
+
+## Convergence resolutions
+
+All four tasks closed on 2026-12-03. One changed code and three added tests. The suite is
+**384 passing**, up 8 cases from 376, and `ruff check` with `ruff format --check` is clean on
+129 files.
+
+| Task | What closed it | Where |
+|---|---|---|
+| T052 | The movement window now closes at the newest COUNT in `(at, id)` order, so a movement accepted after that count cannot change the gap. Both ends use the recording-order tiebreaker. | The upper-bound query in `derived_discrepancy`, plus two new tests in `tests/test_stock_counts.py`. The existing same-instant count test moved its movement to the shared instant so it stays inside the window. |
+| T053 | The six remaining refusal sentences are asserted verbatim on the field the client sent. A future `at` is refused on both write shapes. | `SOLD_BRANCH_ERROR`, `OVERDRAW`, and `NOTE_ERROR` in `tests/test_stock_movements.py`; `POOL_ERROR` in a parametrized test; `BACKDATED_ERROR` and `FUTURE_ERROR` in `tests/test_stock_counts.py`; one future-`at` test per shape. |
+| T054 | Two deliveries at one instant are both stored, both add to the number, and both appear in the history, with the later recording first. | `test_two_deliveries_at_one_instant_are_both_kept`. |
+| T055 | A delivery and a count released by one barrier leave the number equal to the count plus every movement recorded after that count, in either commit order. | `_race_count_and_delivery` and `test_a_delivery_racing_a_count_leaves_the_stored_number_consistent`. |
