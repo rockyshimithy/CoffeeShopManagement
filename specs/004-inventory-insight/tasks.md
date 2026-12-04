@@ -217,3 +217,7 @@ suite is 285. Six things differed from the plan, each for a reason found while b
 The 10,000 event timing test measured 0.064s on this machine, against the one second bound in
 SC-008. The corrected quickstart was executed end to end as explicit checks, all of which
 passed, including the cleanup.
+
+## Phase 8: Convergence
+
+- [ ] T028 Reseed the SC-008 timing test so all 10,000 events fall inside the 30-day window it queries, assert that in-range total before the timed GET, and re-measure the one second bound, per FR-032, SC-008, T014 (partial)
