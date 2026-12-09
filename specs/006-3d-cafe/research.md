@@ -258,7 +258,7 @@ labels only".
 The walkthrough lives in `walkthrough.md` with a results table, and the observed result is
 recorded against the task in `tasks.md`, following `T039` in `specs/005-shop/tasks.md`. The test
 module resolves its source directory from an optional `CAFE_SRC_ROOT` environment override
-(default: the repository's `cafe/src/`), so the negative proof in T033 runs against scratch copies
+(default: the repository's `cafe/src/`), so the negative proof in T034 runs against scratch copies
 without touching the tree.
 
 **Rationale**: FR-031 and FR-032. These three rules are decidable from the source, so pytest is
@@ -307,7 +307,7 @@ output goes and what it changes:
 
 Nothing in M5 depends on this experiment, which is why it is recorded here and not in
 `tasks.md` as a deliverable. The task that exists is the note that keeps it from being lost:
-`T038` in Phase 7 states that the spike stays deferred with this decision rule unchanged.
+`T039` in Phase 7 states that the spike stays deferred with this decision rule unchanged.
 
 ## What this research deliberately does not do
 

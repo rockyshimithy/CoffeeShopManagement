@@ -126,7 +126,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-012**: The espresso machine MUST run one fixed animation sequence on activation, return to idle by itself, and be repeatable.
 - **FR-013**: The espresso machine MUST ignore activation while its sequence is playing.
 - **FR-014**: Secondary objects, meaning the Services board and the espresso machine, MUST highlight and show a text label while the pointer rests on them, and clear when it leaves. The Plaque is not a secondary object: it reacts to gaze (FR-021).
-- **FR-015**: Hover labels are NOT required on touch devices, where hover does not exist.
+- **FR-015**: On touch devices, where hover does not exist, the scene MUST NOT show a hover label, highlight, or hover raycast.
 - **FR-016**: Activating the Services board MUST ease the camera toward the board and open a panel.
 - **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source. The array in `cafe/src/services.js` is the authoritative copy; the same five names in the fallback markup MUST match it.
 - **FR-018**: The panel MUST close on the close control, on Escape, and on activation outside it, and the camera MUST be free afterwards.
