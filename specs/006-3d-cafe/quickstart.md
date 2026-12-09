@@ -100,7 +100,7 @@ clears when the pointer leaves (FR-014).
 3. Press `W`. Nothing moves while the panel is open (US4 scenario 4).
 4. Close it with the close button. The camera is free again.
 5. Open it again and press Escape. It closes.
-6. Open it again and click outside the panel. It closes (US4 scenario 3).
+6. Open it again and click outside the panel, meaning a click whose target is the dialog element and whose point lies outside its border box, for example on the backdrop. It closes (US4 scenario 3). Then open it again and click the dialog's own padding: it stays open, because a click inside the border box is not an outside click (FR-018).
 7. With the panel open, open the network tab and confirm no request was made for the five names
    (US4 scenario 6).
 8. On a phone, or with device emulation set to a touch device, tap the board. The panel opens, the
@@ -141,9 +141,10 @@ Reduced motion: turn on the operating system's reduce motion setting, reload. Ex
 state change (FR-028, US1 scenario 6, US2 scenario 5).
 
 Cancellation: turn reduced motion off, reload, and press a movement key during the intro. Expected:
-the ease stops at once and the camera is already at the standing pose (FR-033). Reload and let the
-intro finish without touching anything. The end pose is the same, so there is one starting
-position.
+the ease stops at once and the camera is already at the standing pose. Keep the key held: the
+camera keeps moving from that pose, so the cancel is honoured on the next frame and not swallowed,
+and the hint stays dismissed (FR-010, FR-033). Reload and let the intro finish without touching
+anything. The end pose is the same, so there is one starting position.
 
 Fallback, WebGL off: disable hardware acceleration or WebGL in the browser, reload. Expected: the
 plain text block with two lines, the five names, and the shop link, and no canvas (FR-004,

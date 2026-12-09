@@ -128,12 +128,16 @@ Rules:
 | State | Entered by | Input | Leaves on |
 |---|---|---|---|
 | `BOOTING` | Page load | Ignored | First successful frame, to `INTRO`, or to the fallback on any error |
-| `INTRO` | First frame | Any key, click, tap, or focus move cancels the ease and snaps the camera to the standing pose | The ease ending, or a cancel, both to `FREE` (FR-033) |
+| `INTRO` | First frame | Any key, click, tap, or focus move cancels the ease and snaps the camera to the standing pose; the cancelling input is honoured on the next frame, never swallowed | The ease ending, or a cancel, both to `FREE` (FR-033) |
 | `FREE` | Intro end or cancel | Full control | Nothing; the panel and the machine are substates |
 | Fallback (terminal outcome) | Renderer creation or first draw failed | The page is static | Nothing |
 
 Fallback is a terminal outcome, not a `sceneState` value. `sceneState` in `data-model.md` holds
 only `BOOTING`, `INTRO`, `FREE`.
+
+A cancel is honoured, not consumed. The key, click, tap, or focus move that cancels the `INTRO`
+ease takes effect on the next frame: a held movement key moves the camera from the standing pose,
+and the cancel still dismisses `#hint` once (FR-010, FR-033).
 
 Reduced motion removes the `INTRO` state: the camera starts at the standing pose and
 `sceneState` goes from `BOOTING` to `FREE` (FR-028).
@@ -154,7 +158,12 @@ A `visibilitychange` to hidden while `PLAYING` returns the parts to their idle v
 |---|---|---|---|
 | `CLOSED` | Load, any close | Allowed | Board activation, to `EASING` |
 | `EASING` | Board activation | Ignored | The ease ending, to `OPEN` |
-| `OPEN` | Ease end | Ignored (FR-019) | Close control, Escape, or a click outside the panel, to `CLOSED` |
+| `OPEN` | Ease end | Ignored (FR-019) | Close control, Escape, or a click outside the panel, meaning a click whose target is the dialog element and whose point lies outside the dialog's border box, to `CLOSED` |
+
+The outside-click path tests two things, not one. It closes only when `event.target` is the dialog
+element and the click point is outside `dialog.getBoundingClientRect()`. A click that targets the
+dialog but lands inside that rectangle, such as a click on the dialog's own padding, is ignored
+(FR-018).
 
 On every close, `panelState` becomes `CLOSED` at the close event itself, before the camera return
 ease starts, so movement and look input are allowed from that moment. The camera then eases back

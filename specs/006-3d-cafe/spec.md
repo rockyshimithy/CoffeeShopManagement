@@ -21,7 +21,7 @@ A visitor opens the scene with no account. They see a coffee trailer standing on
 **Acceptance Scenarios**:
 
 1. **Given** a visitor with no account, **When** the scene finishes loading, **Then** the trailer, the ground, the sky, and the service window are visible, and a control hint is shown.
-2. **Given** the control hint is shown, **When** the visitor presses a movement key, **Then** the camera moves and the hint disappears.
+2. **Given** the control hint is shown, **When** the visitor presses a movement key, whether during the intro ease or after it, **Then** the camera moves and the hint disappears.
 3. **Given** the visitor is outside the trailer, **When** they walk toward the shell, **Then** the camera stops at the walkable boundary and never passes through the trailer.
 4. **Given** the visitor is near the window, **When** they look at the shop plaque, **Then** the plaque highlights and shows a text label.
 5. **Given** the plaque is highlighted, **When** the visitor clicks it, **Then** the browser navigates to the configured shop address in the same tab.
@@ -129,7 +129,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-015**: Once the scene has entered touch input mode, it MUST NOT show a hover label, highlight, or hover raycast, even when the device also has a fine pointer. Touch input mode is entered by the first `pointerdown` with `pointerType: "touch"`; a later mouse pointer down returns the scene to pointer mode.
 - **FR-016**: Activating the Services board MUST ease the camera toward the board and open a panel.
 - **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source. The array in `cafe/src/services.js` is the authoritative copy; the same five names in the fallback markup MUST match it.
-- **FR-018**: The panel MUST close on the close control, on Escape, and on a click outside the panel, meaning a click whose target is the dialog element itself, and the camera MUST be free afterwards.
+- **FR-018**: The panel MUST close on the close control, on Escape, and on a click outside the panel, meaning a click whose target is the dialog element and whose point lies outside the dialog's border box, so a click on the dialog's own padding does not close it, and the camera MUST be free afterwards.
 - **FR-019**: While the panel is open, camera movement and other interactions MUST be suspended.
 - **FR-020**: The panel MUST be operable by keyboard and MUST identify itself as a dialog to assistive technology.
 - **FR-021**: The Plaque MUST be the lit address panel on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, it MUST work by click and by tap, and it MUST highlight and show its address label while the visitor looks at it (US1 scenario 4, contract section 5). No QR code ships in this milestone.
@@ -153,7 +153,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-030**: The built output MUST be self-contained: exactly four files, the page `index.html`, the stylesheet `styles.css`, the configuration value `config.js`, and the script asset `app.js`, with no file other than those four requested at runtime before the outbound navigation to the shop (FR-005, contract section 1).
 - **FR-031**: Three source asserts MUST exist: the committed shop address is an absolute address, the scene source contains no third-party request, and the service list holds exactly five entries.
 - **FR-032**: One written manual walkthrough MUST exist with a results block, and its observed result MUST be recorded against the task that runs it.
-- **FR-033**: Any visitor input during the intro ease MUST cancel it and leave the camera on the standing pose, so the scene has exactly one starting position.
+- **FR-033**: Any visitor input during the intro ease MUST cancel it and leave the camera on the standing pose, so the scene has exactly one starting position. The cancelling input MUST NOT be swallowed: it is honoured on the next frame, so a held movement key moves the camera from the standing pose, and it still counts as the first successful input for FR-010.
 
 ### Key Entities *(include if feature involves data)*
 

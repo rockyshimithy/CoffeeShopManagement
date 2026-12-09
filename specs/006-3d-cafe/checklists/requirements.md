@@ -70,3 +70,10 @@
   with a font size floor of at least 16 CSS pixels at 320 px plus no horizontal scrolling,
   FR-018 names the close path as a click outside the panel whose target is the dialog element,
   and US3 scenario 4 records that the Services proxy activation is verified in US4 scenario 1.
+- Refinement 2026-12-09, after the pass 9 analyze report: FR-033 states that the input which
+  cancels the intro ease is honoured on the next frame and not swallowed, and US1 scenario 2
+  covers both the intro ease and the `FREE` state; FR-018's outside-click path is stated once as
+  a click whose target is the dialog element and whose point lies outside its border box, with
+  that same phrase in T010, T032, contract section 6, quickstart step 7, and research.md R11,
+  plus the `getBoundingClientRect()` bounds check that stops clicks on the dialog's own padding
+  from closing it.

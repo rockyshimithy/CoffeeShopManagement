@@ -198,7 +198,8 @@ parameter (a shareable but forgeable address, and nothing in the spec suggests i
 `close()`. The board object and the focus proxy both call one `openPanel()` that eases the camera
 over 0.6 s and then opens the dialog; closing restores the camera and the scene state. Escape is
 the dialog's own behaviour, the close button calls `close()`, and a click on the dialog's backdrop
-area (a click whose target is the dialog element itself) closes it.
+area, meaning a click whose target is the dialog element and whose point lies outside its
+border box, closes it.
 
 **Rationale**: FR-018, FR-019, FR-020. `showModal()` gives `role="dialog"`, an accessible name
 from `aria-label`, focus containment, and Escape handling without hand rolled key handling, which
