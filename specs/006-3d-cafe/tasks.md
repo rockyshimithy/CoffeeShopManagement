@@ -1,0 +1,170 @@
+# Tasks: M5 3D Cafe
+
+**Input**: Design documents from `/specs/006-3d-cafe/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/interaction.md,
+quickstart.md
+
+**Tests**: Minimal by decision, not by omission. The constitution asks for tests, decision 40 fixes
+their shape: three source asserts in `tests/test_cafe_scene.py` plus one written manual walkthrough.
+No browser test tool. Each task below names the check that proves it, and the walkthrough tasks
+record what was observed.
+
+**Organization**: Tasks are grouped by user story so each story is independently testable, in the
+order the spec prioritises them. US1 is the milestone's exit criterion and the MVP.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependency on an incomplete task)
+- **[Story]**: Which user story this task serves (US1 to US4)
+- Every task names the exact file it touches
+
+## Path Conventions
+
+One new top level folder, `cafe/`, plus one test file and one workflow edit. Build commands run
+from `cafe/`, Python commands from the repository root. `cafe/dist/` is generated and ignored by
+git, so nothing here commits a build output.
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: Confirm the ground is solid, add the only two dependencies the milestone allows, and
+put the build gate in CI before the first line of scene code.
+
+- [ ] T001 Confirm the baseline from the repository root: `git branch --show-current` (expected `feature/006-3d-cafe`), `node --version` and `npm --version` (expected 22 or newer), `docker compose ps mongo` (expected healthy), `uv run pytest` (expected 384 passing), `uv run ruff check . && uv run ruff format --check .` (expected clean). Record the test count and the Node version in this file. Do not proceed while the baseline is red.
+- [ ] T002 Create `cafe/package.json` with `"private": true`, `"type": "module"`, `"scripts": { "build": "node build.mjs" }`, and exactly two exact pinned `devDependencies`: `three` and `esbuild` (no `^`, no `~`). Create `cafe/.gitignore` holding `node_modules/` and `dist/`. Then run `cd cafe && npm install`, which produces `cafe/package-lock.json`. Request the Kyaor's approval for the install command first, then record the two resolved versions and the installed sizes in this file (decision 39, R1).
+- [ ] T003 Add one `cafe` job to `.github/workflows/ci.yml` beside `lint` and `tests`: `ubuntu-slim`, checkout, `actions/setup-node` with `node-version: 22` and npm caching, `npm ci` with `working-directory: cafe`, `npm run build -- --enforce-budget` with the same working directory, and `node --check cafe/dist/app.js`. Leave the two existing jobs untouched (R15).
+
+**Checkpoint**: the baseline is green, the two dependencies exist with a lockfile, and CI will fail on a broken build or a bundle over budget. No scene code exists yet.
+
+---
+
+## Phase 2: Foundational (blocks every story)
+
+**Purpose**: the build, the page shell, the configuration value, the five names, the boot path, and
+the DOM primitives every story uses. No story can be built or tested before this phase lands.
+
+- [ ] T004 Create `cafe/build.mjs`: one esbuild build of `src/main.js` into `dist/app.js` with `bundle: true`, `format: "iife"`, `target: "es2022"`, `minify: true`, `sourcemap: false`; then copy `src/index.html`, `src/styles.css`, and `src/config.js` into `dist/`; then print the raw and gzipped byte size of `dist/app.js`; then, when `--enforce-budget` is passed, exit non zero at 250 KB compressed or more (FR-030, SC-002, R1, R2). The build must be environment independent: no shop address is substituted at build time (FR-023).
+- [ ] T005 [P] Create `cafe/src/index.html`: `lang="en"`, `viewport` without `user-scalable=no`, a `<canvas id="scene" hidden>`, a `<section id="fallback">` that is visible by default with two lines of description, the five service names as text, and `<a id="fallback-shop" href="http://localhost:8000/">`, `<p id="hint">`, `<div id="label" aria-live="polite">`, `<div id="targets">` with `<button id="target-shop">Shop</button>` and `<button id="target-services">Services</button>`, and `<dialog id="panel" aria-label="Services">` containing `<ul id="panel-list">` and `<button id="panel-close">Close</button>`. Load `./styles.css`, then `./config.js`, then `./app.js` with `defer`. Every reference is relative (FR-002, FR-004, FR-010, FR-011, FR-020, FR-022, contract sections 1 and 2).
+- [ ] T006 [P] Create `cafe/src/styles.css`: full viewport layout with no horizontal scroll at 320 px, canvas and fallback both filling the viewport with the fallback visible until hidden by script, the hint as a dismissible block, `#label` positioned absolutely above all 3D content, `#targets` visually hidden until it holds focus and then visible with a focus ring, and the dialog readable at 320 px with one service name per row. No web font, no remote `@import` (FR-005, FR-020, FR-027, R11, R12).
+- [ ] T007 [P] Create `cafe/src/config.js` holding exactly `window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" };` and `cafe/src/services.js` holding one exported array literal of five names in the recorded order: Software Engineering, 3D, Cooking, Games, VR/XR. No description, icon, or link field, and no other export (FR-017, FR-023, assert 1 and 3, data-model).
+- [ ] T008 [P] Create `tests/test_cafe_scene.py` with exactly three tests and no database fixture: (1) `cafe/src/config.js` contains a `shopUrl` whose value parses with `urlsplit` as absolute with scheme `http` or `https`; (2) no file under `cafe/src/` contains `fetch(`, `XMLHttpRequest`, `WebSocket`, `EventSource`, or `navigator.sendBeacon`, and no file except `config.js` contains an absolute `http` or `https` URL outside a comment line; (3) `cafe/src/services.js` holds exactly the five recorded names, in order, extracted from the array literal. Use `pathlib` and the repository root, add no dependency, and keep the file Ruff clean (FR-031, R14).
+- [ ] T009 Create `cafe/src/main.js` with the boot path: create the renderer in a `try`/`catch`, refuse to continue when `renderer.capabilities.isWebGL2` is false, build the scene, render one frame, then unhide `#scene` and hide `#fallback`; on any error keep the fallback and stop. Add the loop with a `dt` clamp of 0.1 s, `setPixelRatio(Math.min(devicePixelRatio, 2))`, resize on `resize` and `orientationchange` including camera aspect, and `visibilitychange` handling that stops the loop, resets the clock, and calls the machine reset hook. Expose the small runtime state object from `data-model.md` and the registered reset and update callbacks, so later modules attach without a second loop (FR-025, FR-026, FR-027, FR-004, R6, R8).
+- [ ] T010 Create `cafe/src/ui.js` with the shared DOM primitives: `dismissHint()` on first successful input and never again, `setLabel(text, x, y)` and `clearLabel()`, `openPanel()` and `closePanel()` wrappers over `showModal()` and `close()`, and the routing functions `activateShop()` and `activateServices()` that every input path calls. Bind the three close paths on the dialog: the close button, the dialog's own Escape handling, and a click whose target is the dialog element itself. Do not duplicate the camera or machine logic here; call the registered callbacks (FR-010, FR-014, FR-018, FR-020, R11, R13).
+
+**Checkpoint**: `cd cafe && npm run build` produces four files in `cafe/dist/`, the page serves and shows only the fallback and the hint, the three asserts pass, and `uv run pytest` is still green at 384 plus 3.
+
+---
+
+## Phase 3: User Story 1, a visitor walks up to the trailer and reaches the shop (P1) MVP
+
+**Goal**: the room exists, the visitor can walk and look, the lit plaque reacts to their gaze, and
+clicking it leaves through the shop. This is the milestone's exit criterion.
+
+**Independent Test**: serve `cafe/dist`, open it in a desktop browser, walk to the hatch with the
+keyboard, look at the plaque, click it, and land on `http://localhost:8000/`. Nothing from US2, US3,
+or US4 needs to exist for this to pass.
+
+- [ ] T011 [US1] Create `cafe/src/world.js` with the ground plane, the sky, and the lighting: a large ground mesh with a canvas generated texture, a sky that fills the view, one hemisphere light and one directional light, and no shadow maps. Keep every material and geometry creation in this file so R3's "no image asset" rule stays checkable (FR-003, R3).
+- [ ] T012 [US1] In `cafe/src/world.js`, add the trailer shell: a 3.0 m by 2.1 m by 2.45 m body with a roof at 2.9 m, a real 1.1 m wide hatch opening on the front face whose sill sits at 1.15 m, an interior counter behind the sill, and a back wall, all using the plan's coordinates in `data-model.md` and generated panel textures. The hatch opening must be an opening, not a dark rectangle, so the counter is visible through it (FR-003, decision 40).
+- [ ] T013 [US1] Create `cafe/src/plaque.js` with the lit plaque mesh at the open hatch, its canvas text face showing the address from `config.js` at a readable size, and a lit and dimmed material pair. Add `setHighlight(on)` for the gaze state and a `dispose()` that frees the canvas texture. The plaque registers itself in the interaction registry under `shop-plaque` (FR-014, FR-021, R4, R5).
+- [ ] T014 [US1] In `cafe/src/plaque.js`, implement the configuration read and the exit: parse `CAFE_CONFIG.shopUrl` with `new URL`, accept only `http:` and `https:`, navigate with `location.assign` in the same tab on activation, and on any failure render "Shop address not configured", make activation inert, and show `#fallback`. Correct the `#fallback-shop` href from the same value, and never add a second link (FR-021, FR-022, FR-023, FR-024, R10).
+- [ ] T015 [US1] Create `cafe/src/controls.js` with walk and collision: `WASD` plus arrow keys in the camera's horizontal plane at 2.0 m/s with normalised diagonals, eye height fixed at 1.65 m, yaw wrapping and pitch clamped to plus or minus 85 degrees, the yard clamp, and the inflated trailer footprint push out along `+z`. No physics, no gravity, no jump (FR-007, FR-009, R8).
+- [ ] T016 [US1] In `cafe/src/controls.js`, add desktop look: pointer lock requested on the first canvas click, camera yaw and pitch driven by relative movement, Escape releasing the lock, and the hint dismissed on the first successful input. Expose `isLocked()` and a change callback for the other modules (FR-007, FR-010).
+- [ ] T017 [US1] In `cafe/src/main.js`, add the intro ease: from (4.2, 1.65, 5.6) to the standing pose (0, 1.65, 3.4) over 2.5 s, facing the hatch throughout, with `sceneState` moving `BOOTING` to `INTRO` to `FREE`. Any input during the ease snaps the camera to the standing pose and goes straight to `FREE`, so there is exactly one starting position. When `prefers-reduced-motion: reduce` is set, skip the ease and go to `FREE` at the standing pose (FR-028, FR-033, R8).
+- [ ] T018 [US1] Create `cafe/src/pick.js` with one raycaster and the object registry from `data-model.md`: a per frame gaze raycast from the camera centre onto `shop-plaque`, a pointer raycast for hover on pointer devices only, highlight and label switching through `ui.js`, and the activation dispatch for click, tap, and keyboard that the later stories extend. Clear the label on leave, on pointer lock release, and when the panel opens (FR-011, FR-014, FR-015, FR-021, R7, R13).
+- [ ] T019 [US1] Run the US1 independent test from `quickstart.md` steps 4, 5, and 10 on a desktop browser: scene loads with the hint, the hint clears on the first key, the yard and shell stop the camera, the plaque highlights on gaze, clicking lands on the shop home in the same tab, Escape releases the pointer, an invalid `config.js` hides the link, and the console shows no error. Record the observed result here (FR-029, SC-005).
+
+**Checkpoint**: US1 is complete and shippable on its own. The milestone's exit criterion holds with US2, US3, and US4 absent.
+
+---
+
+## Phase 4: User Story 2, a visitor presses the espresso machine (P2)
+
+**Goal**: the machine behind the window runs one fixed, repeatable sequence, refuses a second
+press, and never freezes.
+
+**Independent Test**: with US1 present, click the machine from outside the window, watch it settle
+on its own, click again, then trigger it and switch tabs for 10 seconds. No other interaction is
+needed.
+
+- [ ] T020 [US2] Create `cafe/src/machine.js` with the espresso machine built from primitives behind the service window: body, group head, portafilter, button, steam wand, and cup, placed so it is visible through the hatch from the standing pose. Register it in the interaction registry under `espresso-machine` with the label "Espresso machine" (FR-003, FR-012, decision 40).
+- [ ] T021 [US2] In `cafe/src/machine.js`, add the fixed sequence as one `update(dt)` timeline: button press, steam, cup fill, settle, then the idle values and `machineState` back to `IDLE`. Ignore activation while `PLAYING`. Make it repeatable after it ends (FR-012, FR-013, R9).
+- [ ] T022 [US2] In `cafe/src/machine.js`, add the two reset paths: a `reset()` called on `visibilitychange` to hidden that returns every part to idle immediately, and a reduced motion path that replaces the timeline with one 0.35 s state change. Wire both to the hooks exposed by `main.js` (FR-028, US2 scenarios 4 and 5, R9).
+- [ ] T023 [US2] Run the US2 independent test from `quickstart.md` step 6: one sequence plays to the end unattended, a second click during it is ignored, a later click plays it again, and a tab switch of 10 seconds returns it to idle with no console error. Record the observed result here (FR-012, FR-013, FR-029).
+
+**Checkpoint**: US2 works without US3 or US4 present.
+
+---
+
+## Phase 5: User Story 3, the visitor looks around on a phone or by keyboard (P3)
+
+**Goal**: the same interactions work by one finger and by Tab and Enter, and nothing about hover
+leaks onto touch.
+
+**Independent Test**: on a touch device, drag to look, tap the machine and the board, and confirm
+both act like clicks with no hover label. On a desktop, Tab to the shop sign and the Services
+trigger and activate each with Enter.
+
+- [ ] T024 [US3] In `cafe/src/controls.js`, add touch look: one finger drag rotates yaw and pitch with the same clamps, the drag never moves the camera, and the mode switches `inputMode` to `TOUCH` on the first touch pointer (FR-008, US3 scenario 2, R7).
+- [ ] T025 [US3] In `cafe/src/pick.js`, add tap activation with the 10 px and 200 ms threshold and the coarse pointer gate: when `matchMedia("(pointer: coarse)")` is true, no hover raycast runs, no highlight is set, and no label is bound. A tap on the machine, the board, or the plaque runs the same action as a click (FR-008, FR-015, US3 scenarios 2 and 3, R7).
+- [ ] T026 [US3] In `cafe/src/ui.js`, wire the keyboard proxies: `#targets` becomes visible on focus only, `#target-shop` and `#target-services` carry accessible names, Enter and Space call `activateShop()` and `activateServices()`, focus returns to the last proxy after the panel closes, and the canvas keeps no `tabindex`. Keep `#targets` hidden with the scene when the fallback shows (FR-011, FR-020, US3 scenario 4, R12).
+- [ ] T027 [US3] Run the US3 independent test from `quickstart.md` step 8: drag look and taps on a touch device, no hover label on touch, Tab reaching both proxies with Enter activating each, a portrait phone with no horizontal scroll, and the panel readable at 320 px. Record the observed result here, naming the browser, version, and OS (FR-027, SC-008).
+
+**Checkpoint**: US3 works on top of US1 and US2, and a phone visitor can reach the shop and the board.
+
+---
+
+## Phase 6: User Story 4, a visitor reads the Services board (P4)
+
+**Goal**: the board on the exterior wall opens an HTML dialog listing the five names, the camera
+eases to it, Movement suspends, and the panel closes three ways.
+
+**Independent Test**: open the scene, activate the board, confirm five rows in the recorded order,
+close the panel three ways, and confirm movement resumes. No network request carries the names.
+
+- [ ] T028 [US4] Create `cafe/src/board.js` with the Services board mesh on the exterior wall left of the hatch at the plan's coordinates and size, using a canvas face for the heading and registering under `services-board` with the label "Services". Add a rest and a highlighted material for hover (FR-014, FR-016, decision 40).
+- [ ] T029 [US4] In `cafe/src/board.js`, add the activation path: remember the current camera pose, ease yaw and pitch to face the board over 0.6 s with `panelState` going `CLOSED` to `EASING` to `OPEN`, then call `openPanel()`. On close, ease back to the remembered pose and set `CLOSED`. While `panelState` is not `CLOSED`, `controls.js` and `pick.js` ignore movement and activation (FR-016, FR-018, FR-019).
+- [ ] T030 [US4] In `cafe/src/ui.js`, render `#panel-list` from `services.js` at load: exactly five `<li>` elements in array order, no sorting, no filtering, and no request. They are the only list content, and nothing in the panel links out (FR-017, FR-020, US4 scenarios 2 and 6).
+- [ ] T031 [US4] In `cafe/src/ui.js`, confirm and fix the three close paths and the focus behaviour: the close button, Escape handled by the dialog, and a click outside the panel all end in `closePanel()` with the camera free, focus back on the proxy or the canvas, and a held movement key honoured on the next frame. Confirm the dialog exposes `role="dialog"` and its accessible name (FR-018, FR-019, FR-020, US4 scenario 3).
+- [ ] T032 [US4] Run the US4 independent test from `quickstart.md` step 7: rows in the recorded order, movement and other interactions suspended while open, all three close paths, the camera free afterwards, the five names served with no network request, and the panel readable at 320 px. Record the observed result here (FR-016 to FR-020, US4 scenarios 1 to 6).
+
+**Checkpoint**: all four stories exist. The scene is complete for this milestone.
+
+---
+
+## Phase 7: Verification and handoff
+
+**Purpose**: make the three asserts proven rather than assumed, produce the walkthrough the spec
+requires, record the measurements, and leave the tree ready for the reviewer.
+
+- [ ] T033 Prove each assert fails when its rule breaks, without touching the repository: copy `cafe/src/config.js`, `cafe/src/services.js`, and one source file into a scratch folder under `/home/kyaor.guest/.pi/tmp/scratch/`, break one rule in each copy, and confirm the corresponding assert fails against the copy. Record the three failure messages here. Then run `uv run pytest tests/test_cafe_scene.py` against the real tree and record three passed (FR-031, R14).
+- [ ] T034 Create `specs/006-3d-cafe/walkthrough.md`: the written manual walkthrough with a numbered step list covering US1 to US4, the fallback, reduced motion, invalid configuration, the deploy rewrite, and an empty results table with one row per step and a column for the measurement rows SC-001 to SC-008 (FR-032).
+- [ ] T035 Execute `walkthrough.md` on the desktop browser and fill its results table: every US1 and US2 step, the reduced motion checks, the intro cancellation, the invalid configuration cases, and the console check. Record the browser name, version, OS, and hardware acceleration state. Record the observed result here (FR-029, SC-008).
+- [ ] T036 Execute `walkthrough.md` on the touch device and at 320 px and fill its results table: drag look, taps, keyboard proxies, portrait viewport, the panel at 320 px, and the JavaScript disabled fallback. Record the browser name, version, OS, and hardware acceleration state, and record the observed result here (SC-008, US3, US4 scenario 5).
+- [ ] T037 Record the four measurements in `walkthrough.md` and repeat the numbers here: cold load to first camera response on a 10 Mbit throttle (SC-001), gzipped `app.js` from `npm run build -- --enforce-budget` (SC-002), the number of third-party hosts seen in the network tab across one full walkthrough, expected zero (SC-003), and one first time visitor's stopwatch time to reach the shop, expected under 30 seconds (SC-007).
+- [ ] T038 Run the final gate and record it: `cd cafe && npm run build -- --enforce-budget`, `uv run pytest` (expected 387 passing: the 384 that exist today plus the three asserts), `uv run ruff check .`, and `uv run ruff format --check .`. Record the build size and the suite count here. Add one line stating that the QR experiment stays deferred with its decision rule unchanged in `research.md` R16, that no QR and no second link exists in the built output (FR-022), and that reading `cafe/src/` confirms no product name, price, or stock number is authored anywhere (FR-006, SC-006).
+
+**Checkpoint**: the three asserts are proven, the walkthrough has recorded results, the measurements are in one place, and the tree is ready for `/speckit.analyze` on a reviewer model.
+
+---
+
+## Dependencies
+
+- Phase 1 precedes everything. T002 must finish before T004, because the build needs `esbuild`.
+- Phase 2 precedes every story. T008 depends on T007 (the two data files must exist to be read).
+  T009 and T010 depend on T005 and T006 (the DOM anchors must exist first).
+- US1 (T011 to T019) is the MVP and precedes US2, US3, and US4 in practice, because all three act
+  on objects and input paths US1 creates.
+- US2 (T020 to T023) depends on T012 for the interior and on T018 for activation.
+- US3 (T024 to T027) depends on T016 for the look clamps and on T018 for the pointer gate.
+- US4 (T028 to T032) depends on T010 for the dialog wrappers and on T015 for the input suspension.
+- Phase 7 depends on all four stories. T035 and T036 may run in either order, on different devices.
+- No task changes any file under `src/`, `tests/conftest.py`, or any existing test.
+
+## No production code before analyze
+
+This file must be complete and `git status` clean before `/speckit.analyze` runs on a reviewer
+model. Nothing in Phase 1 to Phase 7 may be implemented before that report is clean, per
+`docs/WORKFLOW.md` and constitution Principle 3.

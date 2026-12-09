@@ -1,0 +1,177 @@
+# Quickstart: M5 3D Cafe
+
+A runnable proof that the milestone works. Run every command from the repository root. This guide
+validates the behaviour in `contracts/interaction.md`; it does not repeat the field rules or the
+geometry, which live there and in `data-model.md`. Implementation detail belongs in `tasks.md`.
+
+The scene has no server, no database, and no migration. Nothing in this guide starts Django.
+
+## Prerequisites
+
+- Node 22 or newer, with npm. This machine has Node 26.13.1, npm 11.20.0.
+- Python 3.12 (already required by the project) for the static file server and the asserts.
+- A desktop browser with WebGL 2 and a phone or touch emulating browser for step 9.
+- A phone with a QR capable camera is not needed. No QR ships in this milestone.
+
+## 1. Install the build dependencies
+
+```bash
+cd cafe && npm install && cd ..
+```
+
+Expected: `cafe/package-lock.json` exists, and `cafe/package.json` still pins `three` and
+`esbuild` to exact versions with no `^`. Only those two packages are added.
+
+## 2. Build the artifact
+
+```bash
+cd cafe && npm run build -- --enforce-budget && cd ..
+ls -la cafe/dist
+```
+
+Expected: exactly four files, `index.html`, `styles.css`, `config.js`, `app.js`, and the build
+prints the gzipped size of `app.js`. The build exits non zero if that size is 250 KB or more
+(SC-002). If it does exit non zero, record the number and stop: do not weaken the budget.
+
+## 3. Check the artifact is self contained
+
+```bash
+grep -n 'src=\|href=' cafe/dist/index.html
+gzip -c cafe/dist/app.js | wc -c
+grep -rn 'https\?://' cafe/dist || echo "no absolute URL in dist"
+```
+
+Expected: every `src` and `href` starts with `./`. The gzip count is under 256000 bytes. The only
+absolute URL anywhere in `dist` is the committed localhost address inside `config.js`. If another
+one appears, a CDN, a font, or a texture slipped in, and FR-005 is broken.
+
+## 4. Serve the artifact and open it
+
+```bash
+python3 -m http.server 8080 --directory cafe/dist
+```
+
+Open `http://localhost:8080/`. Expected: the trailer, the ground, the sky, the service window, and
+the counter interior behind it, with the control hint visible (US1 scenario 1).
+
+Then check the subpath case, which is what FR-002 is for. Stop the server, run
+`python3 -m http.server 8080 --directory cafe` from the repository root, and open
+`http://localhost:8080/dist/`. Expected: identical, with no 404 in the network tab.
+
+## 5. Walk to the plaque and leave through the shop
+
+1. Click once in the canvas. The pointer locks, and the hint disappears (US1 scenario 2).
+2. Walk with `W`. The camera stops at the yard edge and never enters the trailer (US1 scenario 3).
+3. Look at the plaque. It highlights and shows the address (US1 scenario 4).
+4. Click it. The browser lands on the shop home in the same tab (US1 scenario 5, SC-005).
+5. Press Escape with the pointer locked. The pointer is released and the scene keeps running.
+
+Expected: the address shown is the committed default, `http://localhost:8000/`. Start the shop on
+port 8000 (`make run-dev`) for step 4 to land somewhere real.
+
+## 6. Trigger the machine, twice, and once while hidden
+
+1. Walk to the window and click the espresso machine. One sequence plays: the button moves, steam
+   rises, the cup fills, the machine settles (US2 scenario 1).
+2. Click again while it plays. Nothing restarts (US2 scenario 2).
+3. Wait for it to settle, then click again. It plays again (US2 scenario 3).
+4. Trigger it, then switch to another tab for 10 seconds and return. The machine is idle, not
+   frozen (US2 scenario 4).
+
+## 7. Open the Services board and close it three ways
+
+1. Click the board. The camera eases toward it and the panel opens (US4 scenario 1).
+2. Read the panel. Exactly five rows, in this order: Software Engineering, 3D, Cooking, Games,
+   VR/XR (US4 scenario 2).
+3. Press `W`. Nothing moves while the panel is open (US4 scenario 4).
+4. Close it with the close button. The camera is free again.
+5. Open it again and press Escape. It closes.
+6. Open it again and click outside the panel. It closes (US4 scenario 3).
+7. With the panel open, open the network tab and confirm no request was made for the five names
+   (US4 scenario 6).
+
+## 8. Check touch, keyboard, and 320 px
+
+On a phone, or with device emulation set to a touch device:
+
+1. Load the page. Drag one finger. The camera looks around and no hover label appears
+   (US3 scenarios 2 and 3).
+2. Tap the machine. It plays. Tap the board. The panel opens.
+3. In portrait, the whole scene is visible with no horizontal scroll (US3 scenario 5).
+
+On the desktop, with no pointer:
+
+4. Press Tab. Focus reaches "Shop" and "Services" (US3 scenario 4). Press Enter on "Services":
+   the panel opens. Press Escape, then Tab to "Shop", then Enter: the shop loads.
+5. Set the window to 320 px wide, open the panel, and confirm every service name is readable with
+   no horizontal scroll (US4 scenario 5).
+
+## 9. Check reduced motion and the fallback
+
+Reduced motion: turn on the operating system's reduce motion setting, reload. Expected: no
+2.5 second intro, the camera starts at the standing pose, and the machine sequence is a short
+state change (FR-028, US1 scenario 6, US2 scenario 5).
+
+Cancellation: turn reduced motion off, reload, and press a movement key during the intro. Expected:
+the ease stops at once and the camera is already at the standing pose (FR-033). Reload and let the
+intro finish without touching anything. The end pose is the same, so there is one starting
+position.
+
+Fallback, WebGL off: disable hardware acceleration or WebGL in the browser, reload. Expected: the
+plain text block with two lines, the five names, and the shop link, and no canvas (FR-004,
+US1 scenario 7).
+
+Fallback, JavaScript off: disable JavaScript, reload. Expected: the same text block and a working
+shop link, with no console error (the spec's edge case list).
+
+## 10. Check a broken configuration hides the link
+
+In `cafe/dist/config.js`, set `shopUrl` to `""`, then reload. Expected: the plaque reads
+"Shop address not configured", clicking it does nothing, and the fallback is shown (FR-024).
+Repeat with `"localhost:8000"` (not absolute) and `"ftp://example.com"`. Then rebuild
+(`npm run build`) to restore the committed default.
+
+## 11. Check the deploy rewrite
+
+In `cafe/dist/config.js`, set `shopUrl` to the real shop address (for example
+`https://shop.example.com/`), then reload. Expected: the plaque shows that address and clicking it
+lands there. Only `config.js` changed; `app.js` is the same file, which is what FR-023 means by
+one build serving every environment.
+
+Record what happens with JavaScript still disabled: the fallback anchor keeps the committed
+default, which is the tradeoff recorded in `research.md` R10.
+
+## 12. Run the source asserts and the full suite
+
+```bash
+uv run pytest tests/test_cafe_scene.py
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+Expected: three asserts pass in under a second and need no database, the full suite passes with
+the 384 tests that exist today plus the three, and Ruff is clean. No existing test changes.
+
+## 13. Record the measurements the spec asks for
+
+| Measure | How | Where it goes |
+|---|---|---|
+| SC-001, usable within 3 s on a mid range laptop and 10 Mbit | Throttle to 10 Mbit in devtools, reload cold, time to the first camera response | `walkthrough.md` results block |
+| SC-002, compressed JS under 250 KB | Step 2 output | `walkthrough.md` results block |
+| SC-003, zero third party hosts | Step 3 plus the network tab | `walkthrough.md` results block |
+| SC-007, first time visitor reaches the shop in under 30 s | Stopwatch, one run, one person | `walkthrough.md` results block |
+| SC-008, one desktop and one touch browser pass | Steps 5 to 9, with browser, version, OS, and hardware acceleration state | `walkthrough.md` results block |
+
+The walkthrough itself lives in `walkthrough.md`. Fill the results block in the same session that
+runs it, and copy the outcome into the matching task in `tasks.md`.
+
+## Full check
+
+```bash
+cd cafe && npm run build -- --enforce-budget && cd ..
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+Expected: the build is inside budget, every test passes, and Ruff is clean. Any failure here is a
+plan failure, not a quickstart failure.
