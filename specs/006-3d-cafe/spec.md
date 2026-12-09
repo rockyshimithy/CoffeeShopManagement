@@ -54,14 +54,14 @@ The same visitor opens the scene on a phone. Dragging one finger looks around, a
 
 **Why this priority**: A portfolio scene that is unusable on a phone is a bad first impression, and a keyboard-only visitor must still be able to leave through the shop door. It is below P1 and P2 because the scene is complete without it, but it decides whether the finished thing is presentable.
 
-**Independent Test**: Load the scene on a touch device, drag to look, tap the machine, tap the board trigger, and confirm both behave like clicks. Then load it on a desktop, press Tab until the shop plaque has focus, and press Enter.
+**Independent Test**: Load the scene on a touch device, drag to look, tap the machine, tap the Services board, and confirm both behave like clicks. Then load it on a desktop, press Tab until the Shop focus proxy has focus, and press Enter.
 
 **Acceptance Scenarios**:
 
 1. **Given** a desktop visitor, **When** the pointer rests on a secondary object, **Then** that object highlights and shows its text label, and the label clears when the pointer leaves.
 2. **Given** a touch visitor, **When** they drag one finger, **Then** the camera looks around and no hover labels appear.
 3. **Given** a touch visitor, **When** they tap the machine or the Services board, **Then** the same action runs as a desktop click.
-4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the shop plaque and the Services board trigger, and Enter activates the focused item.
+4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the Shop and Services focus proxies, and Enter activates the focused item.
 5. **Given** a portrait phone, **When** the page loads, **Then** the whole scene is visible with no horizontal scrolling.
 
 ---
@@ -119,7 +119,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-008**: On a touch device, the visitor MUST be able to look by dragging one finger and trigger interactions by tapping.
 - **FR-009**: The camera MUST stay inside a bounded 12 m by 12 m yard in front of the trailer, and MUST never pass through the trailer shell.
 - **FR-010**: A control hint MUST be shown until the visitor's first successful input, meaning a movement key, canvas click, tap, or proxy focus that the scene accepts, and MUST be dismissed by it and stay dismissed for the rest of the page's life.
-- **FR-011**: A keyboard-only visitor MUST be able to reach and activate the shop plaque and the Services board trigger, and MUST be able to close the panel.
+- **FR-011**: A keyboard-only visitor MUST be able to reach and activate the Plaque and the Services board through their focus proxies, and MUST be able to close the panel.
 
 **Interactions**
 
@@ -150,7 +150,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 
 **Verification**
 
-- **FR-030**: The built output MUST be self-contained: a page, its configuration value, and its script assets, with nothing fetched from a third party at runtime.
+- **FR-030**: The built output MUST be self-contained: a page, its configuration value, and its script assets, with no file other than those four requested at runtime (FR-005, contract section 1).
 - **FR-031**: Three source asserts MUST exist: the committed shop address is an absolute address, the scene source contains no third-party request, and the service list holds exactly five entries.
 - **FR-032**: One written manual walkthrough MUST exist with a results block, and its observed result MUST be recorded against the task that runs it.
 - **FR-033**: Any visitor input during the intro ease MUST cancel it and leave the camera on the standing pose, so the scene has exactly one starting position.
@@ -170,7 +170,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **SC-003**: The recorded walkthrough run shows zero requests to any third-party host, measured once in the network tab and recorded.
 - **SC-004**: The recorded deploy rewrite check (quickstart.md step 11) shows the shop address in the deployed configuration equals the environment's shop address, and that a committed default cannot ship unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
 - **SC-005**: The recorded walkthrough attempt with the shop plaque lands on the shop's home page, measured once and recorded.
-- **SC-006**: The built output contains zero product names, prices, or stock numbers, checked by grepping the four `cafe/dist/` files for the demo product names from `populate_shop`, reading the authored files (`index.html`, `styles.css`, `config.js`), and confirming none of those three contains a currency symbol, a price formatted number, or a demo stock count, with the observed result recorded in `walkthrough.md`.
+- **SC-006**: The built output contains zero product names, prices, or stock numbers, checked by grepping the four `cafe/dist/` files for the six demo product names and six literal price strings from `populate_shop` (`Ethiopia Guji`, `House Blend`, `Kenya Nyeri`, `Decaf Colombia`, `Ceramic Mug`, `Paper Filters`; `12.50`, `9.00`, `13.50`, `11.00`, `8.00`, `4.50`), reading the authored files (`index.html`, `styles.css`, `config.js`), and confirming none of those three contains a currency symbol or one of those twelve literals. A demo stock count is a small integer that cannot be told apart from a layout value, so the check uses the names and price strings as the product data signals. Bare numeric layout values in `styles.css` are not product data, with the observed result recorded in `walkthrough.md`.
 - **SC-007**: A visitor who has never seen the scene reaches the shop page in under 30 seconds from opening it, measured once and recorded.
 - **SC-008**: The walkthrough passes on one desktop browser and one touch device, with the browser name, version, operating system, and hardware acceleration state recorded.
 

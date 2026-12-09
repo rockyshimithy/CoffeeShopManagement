@@ -179,8 +179,10 @@ assert 1 (FR-031), so a forgotten rewrite still produces a working local link ra
 relative one.
 
 **Known tradeoff, recorded not hidden**: the fallback block's anchor ships with the committed
-default href, because JavaScript off cannot read `config.js`. A deploy that rewrites the value and
-still meets a visitor with JavaScript disabled gives that visitor the default address. The
+default href, because JavaScript off cannot read `config.js`. The boot gate in `main.js` corrects
+that `href` from the validated address whenever JavaScript runs, including the WebGL unavailable
+fallback. A deploy that rewrites the value and still meets a visitor with JavaScript disabled
+gives that visitor the default address. The
 alternative was to inline the address into `index.html` at build time, which would break FR-023
 and make the build environment specific. The walkthrough records the normal case, and the deploy
 check in `quickstart.md` steps 10 and 11 records the rewritten case.

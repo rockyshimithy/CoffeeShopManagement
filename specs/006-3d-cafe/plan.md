@@ -65,7 +65,7 @@ here.
 **Project Type**: static single page site, built offline, with a bundled script.
 
 **Performance Goals**: interactive within 3 seconds on a mid range laptop over 10 Mbit (SC-001);
-under 250 KiB (256000 bytes) compressed JavaScript on a cold load (SC-002); 60 fps target, and any dropped frame
+under 250 KiB (256000 bytes) compressed JavaScript on a cold load (SC-002); any dropped frame
 must still let every interaction complete, checked under a 6x CPU throttle in the walkthrough; zero third-party requests (SC-003, FR-005).
 
 **Constraints**: every asset reference is relative (FR-002). No file is fetched at runtime beyond

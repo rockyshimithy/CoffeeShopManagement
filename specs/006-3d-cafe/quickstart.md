@@ -151,6 +151,9 @@ one build serving every environment.
 Record what happens with JavaScript still disabled: the fallback anchor keeps the committed
 default, which is the tradeoff recorded in `research.md` R10.
 
+With JavaScript enabled and WebGL disabled, confirm the fallback anchor shows the rewritten
+address (FR-021), and record that too.
+
 ## 12. Run the source asserts and the full suite
 
 ```bash

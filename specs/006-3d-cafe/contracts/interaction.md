@@ -44,7 +44,7 @@ on them. Names are fixed.
 |---|---|---|
 | `#scene` | `<canvas>` | Receives pointer and touch input, hidden until the first successful frame |
 | `#fallback` | `<section>` | Visible by default, carries two lines of description, five service names, and the shop anchor; hidden once the scene starts |
-| `#fallback-shop` | `<a>` | `href` is the committed default, removed when the value is invalid (R10) |
+| `#fallback-shop` | `<a>` | `href` is the committed default, corrected at load from `config.js` when JavaScript runs, removed when the value is invalid (R10) |
 | `#hint` | `<p>` | Describes the controls, shown until the first successful input, dismissible, then never shown again |
 | `#label` | `<div aria-live="polite">` | The single hover and gaze label; empty when nothing is targeted |
 | `#panel` | `<dialog aria-label="Services">` | Opened by `showModal()`, closed by `close()` |
@@ -75,7 +75,9 @@ Rules:
 - The URL is re-read from `CAFE_CONFIG`, never hard coded in `app.js`.
 - Navigation uses the current tab. `target="_blank"` and `window.open` are forbidden (FR-021).
 - The plaque is the only outbound link in the page, in the markup, and in the fallback (FR-022).
-  The fallback's anchor points at the same value, so it is the same link, not a second one.
+  When JavaScript runs, the fallback anchor is corrected to the validated address, so both point
+  at the same value and count as one link. With JavaScript disabled it keeps the committed
+  default (FR-021, R10), which is the one recorded exception in SC-004.
 - A comma, an empty string, a relative path, and `javascript:` are all invalid (FR-024).
 
 ## 4. Input contract

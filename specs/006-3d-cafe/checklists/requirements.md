@@ -46,7 +46,7 @@
   The build tooling itself stays a plan level concern.
 - No [NEEDS CLARIFICATION] markers were used. The following items were settled in the Clarify
   phase and each has a safe default written into the spec: the exact placement of the
-  shop sign, whether the board ever links out, the walkable area's dimensions, whether the
+  Plaque, whether the board ever links out, the walkable area's dimensions, whether the
   introductory camera move exists at all, and the wording of the text fallback.
 - The only external dependency is authored content, and it is already in hand: the five service
   names. Descriptions and icons are explicitly a later content change.
