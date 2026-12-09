@@ -126,8 +126,7 @@ shop link, with no console error (the spec's edge case list).
 
 ## 10. Check a broken configuration hides the link
 
-In `cafe/dist/config.js`, set `shopUrl` to `""`, then reload. Expected: the plaque reads
-"Shop address not configured", clicking it does nothing, and the fallback is shown (FR-024).
+In `cafe/dist/config.js`, set `shopUrl` to `""`, then reload. Expected: the fallback is shown, the canvas stays hidden, and no shop link is offered (FR-024).
 Repeat with `"localhost:8000"` (not absolute) and `"ftp://example.com"`. Then rebuild
 (`npm run build`) to restore the committed default.
 

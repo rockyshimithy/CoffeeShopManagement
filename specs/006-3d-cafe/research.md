@@ -75,19 +75,19 @@ US1 and FR-021 need, and it is the standard way to put readable text on a plane.
 lines of text); an HTML label positioned over the plaque (it would not sit on the surface and
 would break the "text on the plaque" reading).
 
-## R5. One object is both the lit sign and the exit
+## R5. One object is both the lit plaque and the exit
 
 **Decision**: there is one plaque object at the open hatch. It is lit, it reacts to the visitor's
-gaze, and it is the shop link. No separate decorative sign sits beside the window.
+gaze, and it is the shop link. No separate decorative plaque sits beside the window.
 
-**Rationale**: US1 says the visitor walks to the window, "the sign reacts when they look at it",
+**Rationale**: US1 says the visitor walks to the window, "the plaque reacts when they look at it",
 and clicking it opens the shop. FR-021 says the shop entrance is a plaque on the counter at the
 open hatch and that it is the scene's only outbound link. FR-022 forbids a second outbound link.
-Reading US1's "lit sign beside it" as a second, clickable object would contradict FR-021 and
+Reading US1's "lit plaque beside it" as a second, clickable object would contradict FR-021 and
 FR-022. Reading it as the same object satisfies all four sentences. This is a reading, not a
 change to any decision.
 
-**Alternatives considered**: a separate decorative brand sign plus the plaque (allowed by FR-022,
+**Alternatives considered**: a separate decorative brand plaque plus the plaque (allowed by FR-022,
 which forbids a second link rather than a second object, but it would leave US1's "clicking it"
 pointing at the wrong object, and it costs a second lit object for no recorded reason).
 
@@ -167,7 +167,7 @@ while hidden (it does stop, which is exactly why the elapsed value would be stal
 `window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" }`. It is copied verbatim into
 `cafe/dist/config.js` and loaded by a classic script tag before `app.js`. At load, `plaque.js`
 accepts `shopUrl` only if it parses with `new URL` and the protocol is `http:` or `https:`.
-Otherwise it removes the link, disables its own activation, and shows the fallback.
+Otherwise the scene treats it as a failed start: the fallback stays visible, the scene stays hidden, and no link is offered.
 
 **Rationale**: FR-023 and FR-024. A file that a deploy replaces with one line is the cheapest
 thing that satisfies "one build serves every environment". `new URL` plus a protocol check is the
@@ -180,7 +180,7 @@ default href, because JavaScript off cannot read `config.js`. A deploy that rewr
 still meets a visitor with JavaScript disabled gives that visitor the default address. The
 alternative was to inline the address into `index.html` at build time, which would break FR-023
 and make the build environment specific. The walkthrough records the normal case, and the deploy
-check in `quickstart.md` steps 8 and 9 records the rewritten case.
+check in `quickstart.md` steps 10 and 11 records the rewritten case.
 
 **Alternatives considered**: a build time substitution of the address (a per environment build,
 which FR-023 forbids); a `.env` file fetched at runtime (a request and a second format); a query

@@ -22,3 +22,4 @@ The words this project uses in one sense. When a word changes, it changes here f
 | Public surface | `/api/public/` and the shop pages, anonymous, with no session. |
 | Home | The shop's entry page, served at `/`. Called the landing page in code (`views.landing_page`, `shop/landing.html`). |
 | Landing page | The same page as Home. Prefer Home in prose, because the URL is `/`. |
+| Plaque | The lit address panel on the counter at the trailer's open hatch. The scene's only outbound link, pointing at the configured shop address. Also called the shop plaque. Supersedes "shop sign". |

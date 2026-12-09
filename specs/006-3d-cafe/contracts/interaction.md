@@ -67,8 +67,8 @@ window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" };
 | Value | Outcome |
 |---|---|
 | Absolute `http:` or `https:` URL | The plaque shows the address text, the link is active, clicking or tapping it navigates the current tab to that URL |
-| Missing, empty, not a string, unparsable, or another protocol | The plaque's address text is replaced with "Shop address not configured", the link is inert, and `#fallback` is shown |
-| `config.js` fails to load | Same as invalid: the committed default in the markup stands, and the fallback is shown |
+| Missing, empty, not a string, unparsable, or another protocol | The scene treats it as a failed start: `#fallback` stays visible, `#scene` stays hidden, and no shop link is offered |
+| `config.js` fails to load | Same as invalid (the value is missing): a failed start, the fallback is shown, the scene stays hidden, and no shop link is offered |
 
 Rules:
 
@@ -186,7 +186,7 @@ resumes. A key held during the close is honoured on the next frame, not lost.
 
 It is not a modal, not an error dialogue, and it never covers a running scene. Once hidden it
 stays hidden: a later render error does not bring it back, because the visitor has already seen a
-working scene.
+working scene. An invalid shop address (FR-024) is treated as a failed start, so the fallback is never hidden in that case and the scene never runs.
 
 ## 10. Source invariants checked by the suite
 

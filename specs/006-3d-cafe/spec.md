@@ -12,20 +12,20 @@
 
 ### User Story 1 - A visitor walks up to the trailer and reaches the shop (Priority: P1)
 
-A visitor opens the scene with no account. They see a coffee trailer standing on a small piece of ground under a sky, with a service window and a lit sign beside it. A short hint tells them how to move. They walk up to the window, the sign reacts when they look at it, and clicking it takes them to the shop's home page.
+A visitor opens the scene with no account. They see a coffee trailer standing on a small piece of ground under a sky, with a service window and a lit plaque beside it. A short hint tells them how to move. They walk up to the window, the plaque reacts when they look at it, and clicking it takes them to the shop's home page.
 
 **Why this priority**: This is the milestone's exit criterion and its only job. Everything else in this feature is decoration on top of "a visitor arrives and leaves through the shop door".
 
-**Independent Test**: Build the scene, open it in a desktop browser, use the keyboard to walk to the window, activate the shop sign, and confirm the browser lands on the configured shop home. Nothing else in this spec needs to exist for this to work.
+**Independent Test**: Build the scene, open it in a desktop browser, use the keyboard to walk to the window, activate the shop plaque, and confirm the browser lands on the configured shop home. Nothing else in this spec needs to exist for this to work.
 
 **Acceptance Scenarios**:
 
 1. **Given** a visitor with no account, **When** the scene finishes loading, **Then** the trailer, the ground, the sky, and the service window are visible, and a control hint is shown.
 2. **Given** the control hint is shown, **When** the visitor presses a movement key, **Then** the camera moves and the hint disappears.
 3. **Given** the visitor is outside the trailer, **When** they walk toward the shell, **Then** the camera stops at the walkable boundary and never passes through the trailer.
-4. **Given** the visitor is near the window, **When** they look at the shop sign, **Then** the sign highlights and shows a text label.
-5. **Given** the sign is highlighted, **When** the visitor clicks it, **Then** the browser navigates to the configured shop address in the same tab.
-6. **Given** the visitor has asked their system for reduced motion, **When** the scene loads, **Then** the introductory camera move is shortened or skipped.
+4. **Given** the visitor is near the window, **When** they look at the shop plaque, **Then** the plaque highlights and shows a text label.
+5. **Given** the plaque is highlighted, **When** the visitor clicks it, **Then** the browser navigates to the configured shop address in the same tab.
+6. **Given** the visitor has asked their system for reduced motion, **When** the scene loads, **Then** the introductory camera move is skipped.
 7. **Given** a browser that cannot start 3D rendering, **When** the visitor loads the page, **Then** a plain text block describes the scene and offers the shop link.
 
 ---
@@ -50,18 +50,18 @@ Behind the service window stands an espresso machine. The visitor clicks it, and
 
 ### User Story 3 - The visitor looks around on a phone or by keyboard (Priority: P3)
 
-The same visitor opens the scene on a phone. Dragging one finger looks around, and tapping an interactive object does the same thing a click does on a desktop. A visitor who never touches a pointer can still reach the shop sign and the Services board by keyboard.
+The same visitor opens the scene on a phone. Dragging one finger looks around, and tapping an interactive object does the same thing a click does on a desktop. A visitor who never touches a pointer can still reach the shop plaque and the Services board by keyboard.
 
 **Why this priority**: A portfolio scene that is unusable on a phone is a bad first impression, and a keyboard-only visitor must still be able to leave through the shop door. It is below P1 and P2 because the scene is complete without it, but it decides whether the finished thing is presentable.
 
-**Independent Test**: Load the scene on a touch device, drag to look, tap the machine, tap the board trigger, and confirm both behave like clicks. Then load it on a desktop, press Tab until the shop sign has focus, and press Enter.
+**Independent Test**: Load the scene on a touch device, drag to look, tap the machine, tap the board trigger, and confirm both behave like clicks. Then load it on a desktop, press Tab until the shop plaque has focus, and press Enter.
 
 **Acceptance Scenarios**:
 
 1. **Given** a desktop visitor, **When** the pointer rests on a secondary object, **Then** that object highlights and shows its text label, and the label clears when the pointer leaves.
 2. **Given** a touch visitor, **When** they drag one finger, **Then** the camera looks around and no hover labels appear.
 3. **Given** a touch visitor, **When** they tap the machine or the Services board, **Then** the same action runs as a desktop click.
-4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the shop sign and the Services board trigger, and Enter activates the focused item.
+4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the shop plaque and the Services board trigger, and Enter activates the focused item.
 5. **Given** a portrait phone, **When** the page loads, **Then** the whole scene is visible with no horizontal scrolling.
 
 ---
@@ -89,7 +89,8 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 
 - A browser cannot start 3D rendering, or WebGL is disabled: the text fallback with the shop link is shown.
 - The per-deployment shop address is missing, empty, or not an absolute address: the shop link is hidden and the fallback text is shown, never a broken link.
-- A deploy ships the committed local development address by mistake: the source assert fails before the deploy, and the checklist step catches it if it does not.
+- A deploy ships the committed local development address by mistake: the manual deploy check (quickstart step 11) catches it. The source assert only guarantees the address is absolute, so it passes the localhost default and cannot catch this case.
+- A deploy rewrites the address but the visitor has JavaScript disabled: the fallback anchor keeps the committed local default, because markup cannot read config.js. This is the accepted tradeoff in research.md R10, recorded by the deploy check and the walkthrough.
 - The visitor asks for reduced motion: introductory camera move and machine animation are shortened.
 - The visitor switches tabs mid animation: the machine is idle on return, not frozen.
 - The window is resized or the phone is rotated: the scene fills the viewport with no horizontal scroll.
@@ -108,7 +109,7 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 - **FR-001**: The scene MUST ship as a set of static files that run with no application server behind them.
 - **FR-002**: Every asset reference MUST be relative, so the site works at a domain root and at a subpath.
 - **FR-003**: The scene MUST render a coffee trailer exterior, a ground plane, a sky, and the counter interior visible through the service window.
-- **FR-004**: The page MUST carry a plain text fallback in its markup, hidden once the scene starts successfully and shown when 3D rendering cannot start or JavaScript is unavailable. It MUST describe the scene in two lines, list the five service names, and offer the shop link.
+- **FR-004**: The page MUST carry a plain text fallback in its markup, hidden once the scene starts successfully and shown when 3D rendering cannot start, JavaScript is unavailable, or the shop address is invalid (FR-024). It MUST describe the scene in two lines, list the five service names, and offer the shop link.
 - **FR-005**: The scene MUST make no runtime request to any host other than its own.
 - **FR-006**: The scene MUST NOT read the project's API and MUST NOT contain product names, prices, or stock numbers.
 
@@ -118,7 +119,7 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 - **FR-008**: On a touch device, the visitor MUST be able to look by dragging one finger and trigger interactions by tapping.
 - **FR-009**: The camera MUST stay inside a bounded 12 m by 12 m yard in front of the trailer, and MUST never pass through the trailer shell.
 - **FR-010**: A control hint MUST be shown until the visitor's first input, and MUST be dismissible.
-- **FR-011**: A keyboard-only visitor MUST be able to reach and activate the shop sign and the Services board trigger, and MUST be able to close the panel.
+- **FR-011**: A keyboard-only visitor MUST be able to reach and activate the shop plaque and the Services board trigger, and MUST be able to close the panel.
 
 **Interactions**
 
@@ -131,13 +132,13 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 - **FR-018**: The panel MUST close on the close control, on Escape, and on activation outside it, and the camera MUST be free afterwards.
 - **FR-019**: While the panel is open, camera movement and other interactions MUST be suspended.
 - **FR-020**: The panel MUST be operable by keyboard and MUST identify itself as a dialog to assistive technology.
-- **FR-021**: The shop entrance MUST be a plaque on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address, it MUST open in the same tab, and it MUST work by click and by tap. No QR code ships in this milestone.
+- **FR-021**: The shop entrance MUST be a plaque on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, and it MUST work by click and by tap. No QR code ships in this milestone.
 - **FR-022**: The scene MUST NOT contain a second outbound link in this milestone.
 
 **Configuration**
 
 - **FR-023**: The shop address MUST come from a per-deployment configuration value read at load, with a committed local development default, so one build serves every environment.
-- **FR-024**: If that value is missing, empty, or not an absolute `http` or `https` address, the scene MUST hide the shop link and show the fallback text instead.
+- **FR-024**: If that value is missing, empty, or not an absolute `http` or `https` address, the scene MUST treat it as a failed start: keep the fallback text visible, keep the scene hidden, and offer no shop link.
 
 **Presentation and resilience**
 
@@ -167,8 +168,8 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 - **SC-001**: The scene reaches a usable state, meaning the camera responds to input, within 3 seconds on a mid range laptop over a 10 Mbit connection, measured once and recorded.
 - **SC-002**: The transferred JavaScript for a cold load is under 250 KB compressed, measured on the built output.
 - **SC-003**: In 100 percent of walkthrough runs, zero requests go to any third-party host.
-- **SC-004**: In 100 percent of deploys, the shop address in the deployed configuration equals the environment's shop address, and the committed default never ships unnoticed.
-- **SC-005**: In 100 percent of walkthrough attempts, activating the shop sign lands on the shop's home page.
+- **SC-004**: In 100 percent of deploys, the shop address in the deployed configuration equals the environment's shop address, and the committed default never ships unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
+- **SC-005**: In 100 percent of walkthrough attempts, activating the shop plaque lands on the shop's home page.
 - **SC-006**: The built output contains zero product names, prices, or stock numbers.
 - **SC-007**: A visitor who has never seen the scene reaches the shop page in under 30 seconds from opening it, measured once and recorded.
 - **SC-008**: The walkthrough passes on one desktop browser and one touch device, with the browser name, version, operating system, and hardware acceleration state recorded.
