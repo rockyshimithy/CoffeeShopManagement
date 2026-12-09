@@ -42,7 +42,9 @@ The four hard behaviours, each with its own reason:
 ## Technical Context
 
 **Language/Version**: JavaScript (ES2022 modules) in the browser, built by Node 22 or newer.
-Node 26.13.1 is installed on this machine. Python 3.12 for the source asserts.
+Node 26.13.1 is installed on this machine. Python 3.12 for the source asserts. The required
+runtime is declared as `"engines": { "node": ">=22" }` in `cafe/package.json` (T002), and the CI
+`setup-node` major 22 is the enforced build runtime; no `.nvmrc` is added.
 
 **Primary Dependencies**: `three`, pinned to one exact version at install time and recorded in
 `cafe/package.json` and `cafe/package-lock.json`, plus `esbuild` pinned to one exact version.
@@ -65,7 +67,8 @@ here.
 **Project Type**: static single page site, built offline, with a bundled script.
 
 **Performance Goals**: interactive within 3 seconds on a mid range laptop over 10 Mbit (SC-001);
-under 250 KiB (256000 bytes) compressed JavaScript on a cold load (SC-002); any dropped frame
+under 250 KiB (256000 bytes) compressed JavaScript on a cold load, meaning `app.js` plus
+`config.js` (SC-002); any dropped frame
 must still let every interaction complete, checked under a 6x CPU throttle in the walkthrough; zero third-party requests (SC-003, FR-005).
 
 **Constraints**: every asset reference is relative (FR-002). No file is fetched at runtime beyond
@@ -179,8 +182,8 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | 2. Foundational | Build, page shell, styles, config, services data, boot, UI primitives, the three asserts | The page loads and the boot path runs (an empty canvas plus the hint on a capable browser with a valid address, the fallback otherwise), and the asserts pass |
 | 3. US1 | World, movement, intro ease, plaque, gaze, link | A visitor walks to the hatch and leaves through the shop |
 | 4. US2 | Machine and sequence | The machine plays, refuses a second click, and recovers from a hidden tab |
-| 5. US3 | Touch, coarse pointer, keyboard proxies | The same interactions work by tap and by Tab and Enter |
-| 6. US4 | Board, camera ease, dialog panel | Five names, readable at 320 px, closing three ways |
+| 5. US3 | Touch look, tap activation, the Shop focus proxy | A phone visitor can look, tap the machine and the plaque, and a keyboard visitor can reach the shop through the Shop proxy. The board and its proxy are not reachable until US4 |
+| 6. US4 | Board, camera ease, dialog panel, the Services proxy, and the board tap check deferred by US3 | Five names, reachable by click, tap, and the Services proxy, readable at 320 px, closing three ways |
 | 7. Verification | Walkthrough document, size and timing measurements, full suite | The results block is filled in and the suite is green |
 
 ## Traceability
@@ -197,9 +200,9 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | FR-011 | `cafe/src/ui.js` (focus proxies), `cafe/src/main.js` (activation routing) |
 | FR-012, FR-013 | `cafe/src/machine.js` |
 | FR-014, FR-015 | `cafe/src/pick.js`, `cafe/src/ui.js` (label element) |
-| FR-016, FR-018 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css` |
+| FR-016, FR-018 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css`, `cafe/src/controls.js` (the FR-019 movement and look gate), `cafe/src/pick.js` (the activation and hover gate), `cafe/src/main.js` (the runtime `panelState` and `isInputBlocked()`) |
 | FR-017 | `cafe/src/services.js` (authoritative list), `cafe/src/ui.js` (panel rows), `cafe/src/index.html` (fallback copy) |
-| FR-021, FR-022 | `cafe/src/plaque.js`, `cafe/src/config.js` |
+| FR-021, FR-022 | `cafe/src/plaque.js`, `cafe/src/config.js`, `cafe/src/pick.js` (gaze highlight and label) |
 | FR-023, FR-024 | `cafe/src/config.js`, `cafe/src/main.js` (single validator), `cafe/src/plaque.js` (consumer) |
 | FR-025, FR-026 | `cafe/src/main.js` (capped pixel ratio, visibility suspend) |
 | FR-027 | `cafe/src/styles.css` (viewport fill, no horizontal scroll), `cafe/src/main.js` (resize and orientation handler) |

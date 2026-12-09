@@ -113,9 +113,10 @@ spinner (a fifth file and a state nobody asked for).
 **Decision**: desktop look is pointer lock, requested on the first canvas click, released by
 Escape. Walk is `WASD` plus the arrow keys. Touch look is one finger drag, and an interactive
 object is activated on a tap. A tap is a pointer down and up inside 200 ms with less than 10 px
-of movement, so a drag never fires an activation. Hover labels only bind when
-`matchMedia("(pointer: coarse)")` is false, and gaze on the plaque is a camera forward raycast
-that runs in the same loop.
+of movement, so a drag never fires an activation. Hover labels bind only while `inputMode` is
+`POINTER`: the first touch `pointerdown` switches it to `TOUCH` and no hover label, highlight, or
+hover raycast runs, even on a hybrid device with a fine pointer, until a later mouse pointer down
+switches back. Gaze on the plaque is a camera forward raycast that runs in the same loop.
 
 **Rationale**: FR-007, FR-008, FR-014, FR-015. Pointer lock is the standard way to get relative
 mouse movement with no cursor, and it is what the existing Three.js examples the milestone shows
@@ -125,8 +126,8 @@ centre is one call per frame with one target.
 
 **Alternatives considered**: pointer position look, no lock (the cursor leaves the window and the
 camera drifts at the frame's edges); drag look on desktop (fights the hover label and the click
-target); a virtual joystick (a second UI and no requirement); hover labels on touch (FR-015 says
-they are not required, and a tap has no leave event to clear them).
+target); a virtual joystick (a second UI and no requirement); hover labels on touch (FR-015 forbids
+them, and a tap has no leave event to clear them).
 
 ## R8. Movement is two clamps, and there is no physics
 

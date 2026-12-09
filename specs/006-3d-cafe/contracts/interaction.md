@@ -30,8 +30,8 @@ Rules:
 
 - No `<script>` may reference a host, a protocol relative URL, or an absolute path (FR-002).
 - `app.js` runs after `config.js`, so `window.CAFE_CONFIG` exists before the scene reads it.
-- No file other than these four is requested at runtime. No font, no image, no JSON, no wasm
-  (FR-030).
+- No file other than these four is requested at runtime before the outbound navigation to the
+  shop. No font, no image, no JSON, no wasm (FR-030).
 - The page declares `viewport` with `width=device-width, initial-scale=1` and no
   `user-scalable=no`.
 
@@ -54,7 +54,11 @@ on them. Names are fixed.
 | `#target-shop` | `<button>` | Accessible name "Shop", activates the plaque action |
 | `#target-services` | `<button>` | Accessible name "Services", activates the board action |
 
-The canvas has no `tabindex`. Focus reaches the proxies only.
+The canvas has no `tabindex`. Focus reaches the proxies only. `#targets` is hidden with
+off-screen positioning or clipping (for example `position: fixed; left: -10000px`) and revealed
+with a visible focus ring while it contains focus. `display: none`, `visibility: hidden`, and the
+`hidden` attribute are forbidden on `#targets` or its buttons, because each removes both proxies
+from the tab order and breaks FR-011.
 
 ## 3. Configuration contract
 
@@ -94,10 +98,13 @@ Additional rules:
   consumes Escape and the panel closes (FR-018).
 - A tap is a pointer down and up with under 10 px of travel and under 200 ms between them. A
   longer press or a drag never activates an object, so looking around cannot fire the machine.
-- While `#panel` is open, movement keys, look input, and object activation are ignored (FR-019).
-  The keys are not swallowed from the dialog: the dialog owns focus.
-- On a coarse pointer (`matchMedia("(pointer: coarse)")` true), hover labels are never bound and
-  no hover state is rendered (FR-015).
+- While `#panel` is open, movement keys, look input (pointer look and touch drag), and object
+  activation are ignored (FR-019), and no hover highlight or label is set. The keys are not
+  swallowed from the dialog: the dialog owns focus.
+- Hover is gated on `inputMode`, not on a media query. While `inputMode` is `TOUCH`, hover labels
+  are never bound, no hover raycast runs, and no hover state is rendered, even when the device also
+  has a fine pointer (FR-015). A later mouse pointer down returns `inputMode` to `POINTER` and hover
+  resumes.
 - Every input mode dismisses `#hint` on the first successful input and leaves it dismissed for the
   rest of the page's life (FR-010).
 
@@ -149,8 +156,11 @@ A `visibilitychange` to hidden while `PLAYING` returns the parts to their idle v
 | `EASING` | Board activation | Ignored | The ease ending, to `OPEN` |
 | `OPEN` | Ease end | Ignored (FR-019) | Close control, Escape, or a click outside the panel, to `CLOSED` |
 
-On every close, the camera returns to the pose it held when the board was activated and control
-resumes. A key held during the close is honoured on the next frame, not lost.
+On every close, `panelState` becomes `CLOSED` at the close event itself, before the camera return
+ease starts, so movement and look input are allowed from that moment. The camera then eases back
+to the pose it held when the board was activated. Any movement or look input during that ease
+cancels the remainder and is honoured on the next frame, so a key held during the close is never
+lost.
 
 ## 7. Camera and movement contract
 
@@ -169,7 +179,8 @@ resumes. A key held during the close is honoured on the next frame, not lost.
 
 ## 8. Rendering and resilience contract
 
-- `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))` and re-applied on resize (FR-025).
+- `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`, re-applied on `resize` and
+  `orientationchange` before the renderer is sized (FR-025).
 - The renderer is sized to the viewport, the camera aspect is updated, and `resize` plus
   `orientationchange` both trigger it. No horizontal scrolling at any width, checked at 320 px
   (FR-027).

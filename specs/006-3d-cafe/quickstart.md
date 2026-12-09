@@ -30,19 +30,21 @@ ls -la cafe/dist
 ```
 
 Expected: exactly four files, `index.html`, `styles.css`, `config.js`, `app.js`, and the build
-prints the gzipped size of `app.js`. The build exits non zero if that size is 250 KiB (256000 bytes) or more
-(SC-002). If it does exit non zero, record the number and stop: do not weaken the budget.
+prints the gzipped size of `app.js` and `config.js` and their combined gzipped size. The build exits
+non zero if that combined size is 250 KiB (256000 bytes) or more (SC-002). If it does exit non zero,
+record the number and stop: do not weaken the budget.
 
 ## 3. Check the artifact is self contained
 
 ```bash
 grep -n 'src=\|href=' cafe/dist/index.html
-gzip -c cafe/dist/app.js | wc -c
+expr $(gzip -c cafe/dist/app.js | wc -c) + $(gzip -c cafe/dist/config.js | wc -c)
 grep -n 'https\?://' cafe/dist/index.html cafe/dist/config.js
 ```
 
 Expected: every `<script src>` and `<link href>` starts with `./`; the one absolute `href` is the
-`#fallback-shop` anchor. The gzip count is under 256000 bytes. The absolute-URL grep prints exactly
+`#fallback-shop` anchor. The combined gzip count is under 256000 bytes, and the number printed by
+the build is authoritative. The absolute-URL grep prints exactly
 two lines, the committed `http://localhost:8000/` in `config.js` and the same value in the
 `#fallback-shop` anchor (the JS-off fallback, R10). Any third line means a CDN, a font, or a texture
 slipped into the authored files, and FR-005 is broken. `app.js` is covered by assert 2 over
@@ -87,7 +89,7 @@ machine", and the label clears when the pointer leaves (FR-014).
 4. Trigger it, then switch to another tab for 10 seconds and return. The machine is idle, not
    frozen (US2 scenario 4).
 
-## 7. Open the Services board and close it three ways
+## 7. Open the Services board by click, tap, and keyboard, and close it three ways
 
 Rest the pointer on the board first: it highlights and shows the label "Services", and the label
 clears when the pointer leaves (FR-014).
@@ -101,6 +103,13 @@ clears when the pointer leaves (FR-014).
 6. Open it again and click outside the panel. It closes (US4 scenario 3).
 7. With the panel open, open the network tab and confirm no request was made for the five names
    (US4 scenario 6).
+8. On a phone, or with device emulation set to a touch device, tap the board. The panel opens, the
+   same action as a click (US4 scenario 1, the board tap check deferred by US3).
+9. On the desktop with no pointer, Tab to "Services" and press Enter. The panel opens (US4
+   scenario 1, the Services proxy check deferred by US3). Press Escape and confirm focus returns to
+   the proxy.
+10. Set the window to 320 px wide, open the panel, and confirm every service name is readable with
+    no horizontal scroll (US4 scenario 5).
 
 ## 8. Check touch, keyboard, and 320 px
 
@@ -108,17 +117,22 @@ On a phone, or with device emulation set to a touch device:
 
 1. Load the page. Drag one finger. The camera looks around and no hover label appears
    (US3 scenarios 2 and 3).
-2. Tap the machine. It plays. Tap the board. The panel opens.
+2. Tap the machine. It plays.
 3. In portrait, the whole scene is visible with no horizontal scroll (US3 scenario 5). Rotate the
    device to landscape and back: the canvas refills with no horizontal scroll and the view keeps
    its heading.
+4. Set the viewport to 320 px wide (device emulation is fine) and confirm the scene fills it with
+   no horizontal scroll.
+5. Tap the plaque last, because it leaves the page. The shop loads in the same tab, the same action
+   as a desktop click (US3 scenario 3).
 
 On the desktop, with no pointer:
 
-4. Press Tab. Focus reaches "Shop" and "Services" (US3 scenario 4). Press Enter on "Services":
-   the panel opens. Press Escape, then Tab to "Shop", then Enter: the shop loads.
-5. Set the window to 320 px wide, open the panel, and confirm every service name is readable with
-   no horizontal scroll (US4 scenario 5).
+6. Press Tab. Focus reaches "Shop" and "Services" (US3 scenario 4). Press Enter on "Shop": the
+   shop loads. The Enter action on "Services" is checked in step 7, because it needs the board.
+
+The Services proxy, the board tap, and the panel at 320 px are verified in step 7, because they
+need the board and the panel that US4 adds.
 
 ## 9. Check reduced motion and the fallback
 

@@ -54,13 +54,13 @@ The same visitor opens the scene on a phone. Dragging one finger looks around, a
 
 **Why this priority**: A portfolio scene that is unusable on a phone is a bad first impression, and a keyboard-only visitor must still be able to leave through the shop door. It is below P1 and P2 because the scene is complete without it, but it decides whether the finished thing is presentable.
 
-**Independent Test**: Load the scene on a touch device, drag to look, tap the machine, tap the Services board, and confirm both behave like clicks. Then load it on a desktop, press Tab until the Shop focus proxy has focus, and press Enter.
+**Independent Test**: Load the scene on a touch device, drag to look, tap the machine and the plaque, and confirm both behave like clicks. Then load it on a desktop, press Tab until the Shop focus proxy has focus, and press Enter. The Services board and its focus proxy are verified in US4.
 
 **Acceptance Scenarios**:
 
 1. **Given** a desktop visitor, **When** the pointer rests on a secondary object, **Then** that object highlights and shows its text label, and the label clears when the pointer leaves.
 2. **Given** a touch visitor, **When** they drag one finger, **Then** the camera looks around and no hover labels appear.
-3. **Given** a touch visitor, **When** they tap the machine or the Services board, **Then** the same action runs as a desktop click.
+3. **Given** a touch visitor, **When** they tap the machine or the plaque, **Then** the same action runs as a desktop click. The board tap is verified in US4 scenario 1.
 4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the Shop and Services focus proxies, and Enter activates the focused item.
 5. **Given** a portrait phone, **When** the page loads, **Then** the whole scene is visible with no horizontal scrolling.
 
@@ -72,11 +72,11 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 
 **Why this priority**: It turns the scene into a working portfolio menu. It is last because it carries the only external dependency in the feature, which is its content, and the other three stories ship without it.
 
-**Independent Test**: Open the scene, activate the board, confirm five rows in the recorded order, close the panel three ways, and confirm movement resumes.
+**Independent Test**: Open the scene, activate the board by click, by tap, and by Enter on the Services focus proxy, confirm five rows in the recorded order, close the panel three ways, and confirm movement resumes. This story carries the board tap and Services proxy checks deferred by US3.
 
 **Acceptance Scenarios**:
 
-1. **Given** the visitor is outside, **When** they click or tap the Services board, **Then** the camera eases toward the board and a panel opens.
+1. **Given** the visitor is outside, **When** they click or tap the Services board, or press Enter on the Services focus proxy, **Then** the camera eases toward the board and a panel opens.
 2. **Given** the panel is open, **When** the visitor reads it, **Then** it lists exactly five rows in this order: Software Engineering, 3D, Cooking, Games, VR/XR.
 3. **Given** the panel is open, **When** the visitor activates the close control, presses Escape, or clicks outside the panel, **Then** it closes and the camera is free again.
 4. **Given** the panel is open, **When** the visitor presses a movement key, **Then** nothing moves until the panel is closed.
@@ -126,13 +126,13 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-012**: The espresso machine MUST run one fixed animation sequence on activation, return to idle by itself, and be repeatable.
 - **FR-013**: The espresso machine MUST ignore activation while its sequence is playing.
 - **FR-014**: Secondary objects, meaning the Services board and the espresso machine, MUST highlight and show a text label while the pointer rests on them, and clear when it leaves. The Plaque is not a secondary object: it reacts to gaze (FR-021).
-- **FR-015**: On touch devices, where hover does not exist, the scene MUST NOT show a hover label, highlight, or hover raycast.
+- **FR-015**: Once the scene has entered touch input mode, it MUST NOT show a hover label, highlight, or hover raycast, even when the device also has a fine pointer. Touch input mode is entered by the first `pointerdown` with `pointerType: "touch"`; a later mouse pointer down returns the scene to pointer mode.
 - **FR-016**: Activating the Services board MUST ease the camera toward the board and open a panel.
 - **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source. The array in `cafe/src/services.js` is the authoritative copy; the same five names in the fallback markup MUST match it.
 - **FR-018**: The panel MUST close on the close control, on Escape, and on activation outside it, and the camera MUST be free afterwards.
 - **FR-019**: While the panel is open, camera movement and other interactions MUST be suspended.
 - **FR-020**: The panel MUST be operable by keyboard and MUST identify itself as a dialog to assistive technology.
-- **FR-021**: The Plaque MUST be the lit address panel on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, and it MUST work by click and by tap. No QR code ships in this milestone.
+- **FR-021**: The Plaque MUST be the lit address panel on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, it MUST work by click and by tap, and it MUST highlight and show its address label while the visitor looks at it (US1 scenario 4, contract section 5). No QR code ships in this milestone.
 - **FR-022**: The scene MUST NOT contain a second outbound link in this milestone.
 
 **Configuration**
@@ -150,7 +150,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 
 **Verification**
 
-- **FR-030**: The built output MUST be self-contained: exactly four files, the page `index.html`, the stylesheet `styles.css`, the configuration value `config.js`, and the script asset `app.js`, with no file other than those four requested at runtime (FR-005, contract section 1).
+- **FR-030**: The built output MUST be self-contained: exactly four files, the page `index.html`, the stylesheet `styles.css`, the configuration value `config.js`, and the script asset `app.js`, with no file other than those four requested at runtime before the outbound navigation to the shop (FR-005, contract section 1).
 - **FR-031**: Three source asserts MUST exist: the committed shop address is an absolute address, the scene source contains no third-party request, and the service list holds exactly five entries.
 - **FR-032**: One written manual walkthrough MUST exist with a results block, and its observed result MUST be recorded against the task that runs it.
 - **FR-033**: Any visitor input during the intro ease MUST cancel it and leave the camera on the standing pose, so the scene has exactly one starting position.
@@ -166,7 +166,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 ### Measurable Outcomes
 
 - **SC-001**: The scene reaches a usable state, meaning the camera responds to input, within 3 seconds on a mid range laptop, defined as a machine with 4 or more CPU cores, 8 GB or more RAM, and integrated graphics, over a 10 Mbit connection, measured once and recorded with the browser, version, operating system, hardware acceleration state, CPU model, and RAM of the test machine.
-- **SC-002**: The transferred JavaScript for a cold load is under 250 KiB (256000 bytes) compressed, measured on the built output.
+- **SC-002**: The transferred JavaScript for a cold load is under 250 KiB (256000 bytes) compressed, measured on the built output, where that JavaScript is `app.js` plus `config.js`, the two transferred scripts.
 - **SC-003**: The recorded walkthrough run shows zero requests to any third-party host, where first party means the static site's own origin and the configured shop address (FR-023), measured once in the network tab across the whole walkthrough including the final Plaque navigation, and recorded.
 - **SC-004**: The recorded deploy rewrite check (quickstart.md step 11) shows the shop address in the deployed configuration equals the environment's shop address, and that a committed default cannot ship unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
 - **SC-005**: The recorded walkthrough attempt with the shop plaque lands on the shop's home page, measured once and recorded.

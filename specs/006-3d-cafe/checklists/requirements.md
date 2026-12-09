@@ -36,8 +36,9 @@
   `docs/MACRO.md` decision 39, and the room layout, board, verification, and no-data rules to
   decision 40. The exit criterion is M5 as amended on 2026-12-09.
 - Three requirements state a deliberate limit instead of a capability: FR-006 allows no product
-  data at all, FR-015 does not require hover labels on touch, and FR-022 allows exactly one
-  outbound link. Each is out of scope by decision, not by oversight.
+  data at all, FR-015 forbids hover labels, highlights, and hover raycasts once touch input mode is
+  entered, and FR-022 allows exactly one outbound link. Each is out of scope by decision, not by
+  oversight.
 - Documented exceptions, recorded rather than hidden: the spec names the medium (3D rendering,
   WebGL, JavaScript, Three.js) because the feature is that medium; FR-017 names
   `cafe/src/services.js`, FR-021 names `config.js`, and FR-031 names the three source asserts;
@@ -61,3 +62,7 @@
 - Deliberate overlap, recorded: FR-005 states the no third-party request rule, FR-030 adds the
   four-file artifact shape and points back to FR-005, and SC-003 measures the same rule in the
   walkthrough. One rule, one artifact constraint, one measurement, so no consolidation is needed.
+- Deliberate overlap, recorded: FR-021 states the one-link rule as the Plaque's capability and
+  FR-022 states it again as the scene's prohibition. FR-022 is kept as the explicit limit that
+  US4 and the built-output check cite, so the repetition is intentional and no consolidation is
+  needed.
