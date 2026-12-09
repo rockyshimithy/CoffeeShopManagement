@@ -61,7 +61,7 @@ The same visitor opens the scene on a phone. Dragging one finger looks around, a
 1. **Given** a desktop visitor, **When** the pointer rests on a secondary object, **Then** that object highlights and shows its text label, and the label clears when the pointer leaves.
 2. **Given** a touch visitor, **When** they drag one finger, **Then** the camera looks around and no hover labels appear.
 3. **Given** a touch visitor, **When** they tap the machine or the plaque, **Then** the same action runs as a desktop click. The board tap is verified in US4 scenario 1.
-4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the Shop and Services focus proxies, and Enter activates the focused item.
+4. **Given** a keyboard visitor, **When** they press Tab, **Then** focus reaches the Shop and Services focus proxies, and Enter activates the focused item. The Services proxy activation is verified in US4 scenario 1, because the board and the panel land there.
 5. **Given** a portrait phone, **When** the page loads, **Then** the whole scene is visible with no horizontal scrolling.
 
 ---
@@ -80,7 +80,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 2. **Given** the panel is open, **When** the visitor reads it, **Then** it lists exactly five rows in this order: Software Engineering, 3D, Cooking, Games, VR/XR.
 3. **Given** the panel is open, **When** the visitor activates the close control, presses Escape, or clicks outside the panel, **Then** it closes and the camera is free again.
 4. **Given** the panel is open, **When** the visitor presses a movement key, **Then** nothing moves until the panel is closed.
-5. **Given** a 320 pixel wide screen, **When** the panel opens, **Then** every service name is readable with no horizontal scrolling.
+5. **Given** a 320 pixel wide screen, **When** the panel opens, **Then** each service name renders at a font size of at least 16 CSS pixels and the panel has no horizontal scrolling.
 6. **Given** the panel is open, **When** the visitor inspects the network activity, **Then** the service names came from the scene's own authored list and no request was made for them.
 
 ---
@@ -129,7 +129,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-015**: Once the scene has entered touch input mode, it MUST NOT show a hover label, highlight, or hover raycast, even when the device also has a fine pointer. Touch input mode is entered by the first `pointerdown` with `pointerType: "touch"`; a later mouse pointer down returns the scene to pointer mode.
 - **FR-016**: Activating the Services board MUST ease the camera toward the board and open a panel.
 - **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source. The array in `cafe/src/services.js` is the authoritative copy; the same five names in the fallback markup MUST match it.
-- **FR-018**: The panel MUST close on the close control, on Escape, and on activation outside it, and the camera MUST be free afterwards.
+- **FR-018**: The panel MUST close on the close control, on Escape, and on a click outside the panel, meaning a click whose target is the dialog element itself, and the camera MUST be free afterwards.
 - **FR-019**: While the panel is open, camera movement and other interactions MUST be suspended.
 - **FR-020**: The panel MUST be operable by keyboard and MUST identify itself as a dialog to assistive technology.
 - **FR-021**: The Plaque MUST be the lit address panel on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, it MUST work by click and by tap, and it MUST highlight and show its address label while the visitor looks at it (US1 scenario 4, contract section 5). No QR code ships in this milestone.

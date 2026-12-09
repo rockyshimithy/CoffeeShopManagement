@@ -66,3 +66,7 @@
   FR-022 states it again as the scene's prohibition. FR-022 is kept as the explicit limit that
   US4 and the built-output check cite, so the repetition is intentional and no consolidation is
   needed.
+- Refinement 2026-12-09, after the pass 8 analyze report: US4 scenario 5 replaces "readable"
+  with a font size floor of at least 16 CSS pixels at 320 px plus no horizontal scrolling,
+  FR-018 names the close path as a click outside the panel whose target is the dialog element,
+  and US3 scenario 4 records that the Services proxy activation is verified in US4 scenario 1.

@@ -108,8 +108,8 @@ clears when the pointer leaves (FR-014).
 9. On the desktop with no pointer, Tab to "Services" and press Enter. The panel opens (US4
    scenario 1, the Services proxy check deferred by US3). Press Escape and confirm focus returns to
    the proxy.
-10. Set the window to 320 px wide, open the panel, and confirm every service name is readable with
-    no horizontal scroll (US4 scenario 5).
+10. Set the window to 320 px wide, open the panel, and confirm every service name renders at a font
+    size of at least 16 CSS pixels in devtools, with no horizontal scroll (US4 scenario 5).
 
 ## 8. Check touch, keyboard, and 320 px
 
