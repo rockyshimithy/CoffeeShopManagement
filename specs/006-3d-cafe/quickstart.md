@@ -139,6 +139,10 @@ Repeat with `"localhost:8000"` (not absolute) and `"ftp://example.com"`. Then re
 
 ## 11. Check the deploy rewrite
 
+Read `shopUrl` from the deployed `cafe/dist/config.js` and compare it to the
+environment's shop address (`SHOP_URL`). If it still holds `http://localhost:8000/`,
+record a failed deploy rewrite before changing anything.
+
 In `cafe/dist/config.js`, set `shopUrl` to the real shop address (for example
 `https://shop.example.com/`), then reload. Expected: the plaque shows that address and clicking it
 lands there. Only `config.js` changed; `app.js` is the same file, which is what FR-023 means by

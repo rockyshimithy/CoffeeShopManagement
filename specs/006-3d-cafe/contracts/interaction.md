@@ -44,7 +44,7 @@ on them. Names are fixed.
 |---|---|---|
 | `#scene` | `<canvas>` | Receives pointer and touch input, hidden until the first successful frame |
 | `#fallback` | `<section>` | Visible by default, carries two lines of description, five service names, and the shop anchor; hidden once the scene starts |
-| `#fallback-shop` | `<a>` | `href` is the committed default, corrected at load from `config.js`, removed when the value is invalid |
+| `#fallback-shop` | `<a>` | `href` is the committed default, removed when the value is invalid (R10) |
 | `#hint` | `<p>` | Describes the controls, shown until the first successful input, dismissible, then never shown again |
 | `#label` | `<div aria-live="polite">` | The single hover and gaze label; empty when nothing is targeted |
 | `#panel` | `<dialog aria-label="Services">` | Opened by `showModal()`, closed by `close()` |
@@ -121,7 +121,10 @@ Rules:
 | `BOOTING` | Page load | Ignored | First successful frame, to `INTRO`, or to the fallback on any error |
 | `INTRO` | First frame | Any key, click, tap, or focus move cancels the ease and snaps the camera to the standing pose | The ease ending, or a cancel, both to `FREE` (FR-033) |
 | `FREE` | Intro end or cancel | Full control | Nothing; the panel and the machine are substates |
-| Fallback | Renderer creation or first draw failed | The page is static | Nothing |
+| Fallback (terminal outcome) | Renderer creation or first draw failed | The page is static | Nothing |
+
+Fallback is a terminal outcome, not a `sceneState` value. `sceneState` in `data-model.md` holds
+only `BOOTING`, `INTRO`, `FREE`.
 
 Reduced motion removes the `INTRO` state: the camera starts at the standing pose and
 `sceneState` goes from `BOOTING` to `FREE` (FR-028).
@@ -168,8 +171,8 @@ resumes. A key held during the close is honoured on the next frame, not lost.
 - The renderer is sized to the viewport, the camera aspect is updated, and `resize` plus
   `orientationchange` both trigger it. No horizontal scrolling at any width, checked at 320 px
   (FR-027).
-- On `visibilitychange` to hidden: the loop stops, and the machine resets. On return: the clock is
-  reset before the next frame, so no `dt` accumulates.
+- On `visibilitychange` to hidden: the loop stops, and the machine resets. On return: the loop
+  restarts and the clock is reset before the next frame, so no `dt` accumulates.
 - The first frame is rendered before `#fallback` is hidden. A failure shows the fallback instead.
 - Reduced motion, read live: the intro is skipped, and the machine uses a 0.35 s state change
   rather than the timeline (FR-028).

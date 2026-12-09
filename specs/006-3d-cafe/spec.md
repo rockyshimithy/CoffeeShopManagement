@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft
+**Status**: Settled
 
 **Input**: User description: "M5 3D cafe from docs/MACRO.md: a walkable Three.js coffee trailer that sells the brand and routes the visitor to the shop. It ships as its own static site, reads nothing from the API, and is verified by three source asserts plus one written manual walkthrough."
 
@@ -12,7 +12,7 @@
 
 ### User Story 1 - A visitor walks up to the trailer and reaches the shop (Priority: P1)
 
-A visitor opens the scene with no account. They see a coffee trailer standing on a small piece of ground under a sky, with a service window and a lit plaque beside it. A short hint tells them how to move. They walk up to the window, the plaque reacts when they look at it, and clicking it takes them to the shop's home page.
+A visitor opens the scene with no account. They see a coffee trailer standing on a small piece of ground under a sky, with a service window and a lit plaque beside it. A control hint tells them how to move. They walk up to the window, the plaque reacts when they look at it, and clicking it takes them to the shop's home page.
 
 **Why this priority**: This is the milestone's exit criterion and its only job. Everything else in this feature is decoration on top of "a visitor arrives and leaves through the shop door".
 
@@ -32,7 +32,7 @@ A visitor opens the scene with no account. They see a coffee trailer standing on
 
 ### User Story 2 - A visitor presses the espresso machine (Priority: P2)
 
-Behind the service window stands an espresso machine. The visitor clicks it, and it runs a short sequence: the button moves, steam rises, a cup fills, and the machine settles back to idle. It can be triggered again after it finishes.
+Behind the service window stands an espresso machine. The visitor clicks it, and it runs one fixed sequence: the button moves, steam rises, a cup fills, and the machine settles back to idle. It can be triggered again after it finishes.
 
 **Why this priority**: It is the scene's proof of animation and material work. It is the difference between a static model and an interactive demonstration, and it earns the word "interactive" in the milestone.
 
@@ -44,7 +44,7 @@ Behind the service window stands an espresso machine. The visitor clicks it, and
 2. **Given** the sequence is playing, **When** the visitor clicks again, **Then** the second click is ignored and the sequence is not restarted.
 3. **Given** the sequence has finished, **When** the visitor clicks again, **Then** it plays again.
 4. **Given** the sequence is playing, **When** the visitor switches tabs and returns, **Then** the machine is idle rather than frozen mid sequence.
-5. **Given** the visitor has asked for reduced motion, **When** they trigger the machine, **Then** the sequence is shortened to a short state change rather than a full animation.
+5. **Given** the visitor has asked for reduced motion, **When** they trigger the machine, **Then** the sequence is shortened to a single 0.35 s state change rather than a full animation.
 
 ---
 
@@ -118,7 +118,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-007**: On a device with a pointer and keyboard, the visitor MUST be able to walk with the keyboard and look with the pointer, and release the pointer lock with Escape.
 - **FR-008**: On a touch device, the visitor MUST be able to look by dragging one finger and trigger interactions by tapping.
 - **FR-009**: The camera MUST stay inside a bounded 12 m by 12 m yard in front of the trailer, and MUST never pass through the trailer shell.
-- **FR-010**: A control hint MUST be shown until the visitor's first input, and MUST be dismissible.
+- **FR-010**: A control hint MUST be shown until the visitor's first successful input, meaning a movement key, canvas click, tap, or proxy focus that the scene accepts, and MUST be dismissed by it and stay dismissed for the rest of the page's life.
 - **FR-011**: A keyboard-only visitor MUST be able to reach and activate the shop plaque and the Services board trigger, and MUST be able to close the panel.
 
 **Interactions**
@@ -170,7 +170,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **SC-003**: The recorded walkthrough run shows zero requests to any third-party host, measured once in the network tab and recorded.
 - **SC-004**: The recorded deploy rewrite check (quickstart.md step 11) shows the shop address in the deployed configuration equals the environment's shop address, and that a committed default cannot ship unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
 - **SC-005**: The recorded walkthrough attempt with the shop plaque lands on the shop's home page, measured once and recorded.
-- **SC-006**: The built output contains zero product names, prices, or stock numbers, checked by grepping the four `cafe/dist/` files for the demo product names from `populate_shop` and reading the authored files (`index.html`, `styles.css`, `config.js`), with the observed result recorded in `walkthrough.md`.
+- **SC-006**: The built output contains zero product names, prices, or stock numbers, checked by grepping the four `cafe/dist/` files for the demo product names from `populate_shop`, reading the authored files (`index.html`, `styles.css`, `config.js`), and confirming none of those three contains a currency symbol, a price formatted number, or a demo stock count, with the observed result recorded in `walkthrough.md`.
 - **SC-007**: A visitor who has never seen the scene reaches the shop page in under 30 seconds from opening it, measured once and recorded.
 - **SC-008**: The walkthrough passes on one desktop browser and one touch device, with the browser name, version, operating system, and hardware acceleration state recorded.
 

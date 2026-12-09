@@ -7,8 +7,8 @@
 **Note**: The spec is settled. Decisions 39 and 40 in `docs/MACRO.md` fix the deployment shape,
 the room, the board, and the verification model, and this plan does not reopen them. The
 decisions added here are technical and numbered R1 to R16 in [research.md](./research.md). The
-Phase 5 checklist was not run in this session; `checklists/requirements.md` already passes and
-`/speckit.checklist` can still be run by the Kyaor before `/speckit.tasks` is executed.
+Phase 5 checklist passed in the checklist phase; `checklists/requirements.md` records the result,
+and `/speckit.tasks` has since produced `tasks.md`.
 
 ## Summary
 
