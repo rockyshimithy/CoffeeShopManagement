@@ -33,8 +33,9 @@ unminified source that goes stale); Vite (a larger toolchain for one page, and d
 
 **Decision**: import only the classes used (`WebGLRenderer`, `Scene`, `PerspectiveCamera`,
 `Mesh`, `MeshStandardMaterial`, and the geometry and light classes), and let `esbuild` tree shake.
-`build.mjs` prints the gzipped size of `app.js` and, with `--enforce-budget`, exits non zero at
-256000 bytes (250 KiB) compressed or more, which is SC-002.
+`build.mjs` prints the gzipped size of `app.js`, the gzipped size of `config.js`, and their combined
+sum, and with `--enforce-budget` exits non zero at 256000 bytes (250 KiB) compressed or more on that
+combined sum, which is SC-002, whose budget covers those two transferred scripts.
 
 **Rationale**: SC-002 is a hard number, so the build has to report the number that decides it,
 in the same place the artifact is produced. Tree shaking helps, but the renderer pulls in most of

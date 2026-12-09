@@ -182,7 +182,7 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | 2. Foundational | Build, page shell, styles, config, services data, boot, UI primitives, the three asserts | The page loads and the boot path runs (an empty canvas plus the hint on a capable browser with a valid address, the fallback otherwise), and the asserts pass |
 | 3. US1 | World, movement, intro ease, plaque, gaze, link | A visitor walks to the hatch and leaves through the shop |
 | 4. US2 | Machine and sequence | The machine plays, refuses a second click, and recovers from a hidden tab |
-| 5. US3 | Touch look, tap activation, the Shop focus proxy | A phone visitor can look, tap the machine and the plaque, and a keyboard visitor can reach the shop through the Shop proxy. The board and its proxy are not reachable until US4 |
+| 5. US3 | Touch look, tap activation, the Shop focus proxy | A phone visitor can look, tap the machine and the plaque, and a keyboard visitor can reach the shop through the Shop proxy. The board and the Services proxy action are not functional until US4, while the Services proxy itself stays focusable from Phase 2 and its activation check moves to T033 |
 | 6. US4 | Board, camera ease, dialog panel, the Services proxy, and the board tap check deferred by US3 | Five names, reachable by click, tap, and the Services proxy, readable at 320 px, closing three ways |
 | 7. Verification | Walkthrough document, size and timing measurements, full suite | The results block is filled in and the suite is green |
 
