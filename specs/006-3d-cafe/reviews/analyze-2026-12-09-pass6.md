@@ -1,5 +1,7 @@
 Kyaor, this is a read only review of `specs/006-3d-cafe/spec.md`, `plan.md`, and `tasks.md`. No files were modified by the analysis. I found 0 CRITICAL and 1 HIGH finding, so constitution Principle 3 blocks `/speckit.implement` until that HIGH item is fixed.
 
+**Status**: Superseded by `reviews/analyze-2026-12-09-pass7.md`.
+
 ## Specification Analysis Report
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
