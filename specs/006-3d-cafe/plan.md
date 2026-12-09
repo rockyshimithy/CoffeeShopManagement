@@ -88,7 +88,7 @@ test file, one CI job, one walkthrough document.
 | 1. Domain boundary rule | PASS | The scene imports nothing from any context and calls no API (FR-005, FR-006). The dependency arrow is empty, so it cannot be violated. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no state library, no tween library, no physics engine, no loader, no asset pipeline beyond `esbuild`. Two dependencies, both required by decision 39. Every rejected abstraction is in `research.md`. |
 | 3. Strict SDD | PASS | Spec and clarify are done; this plan, then tasks, then a reviewer runs `/speckit.analyze` before any code. |
-| 4. Type hints and tests | PASS | Principle 4's type-hint rule is stated and scoped, not reinterpreted. Scope: the Python test file `tests/test_cafe_scene.py` (T008, annotated `pathlib` helpers) and every `cafe/src/*.js` module, which carries basic JSDoc type hints on its exported functions as a standing rule in the `tasks.md` preamble. Enforcement: an `awk` check in the `cafe` CI job (T003) and in the final gate (T038) fails when an `export` in `cafe/src/*.js` has no JSDoc block ending directly above it. Domain logic: none exists (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
+| 4. Type hints and tests | PASS | Principle 4's type-hint rule is stated and scoped, not reinterpreted. Scope: the Python test file `tests/test_cafe_scene.py` (T008, annotated `pathlib` helpers) and every `cafe/src/*.js` module, which the `tasks.md` preamble and T007 require to carry basic JSDoc type hints on its exported bindings, the functions and the one exported array. Enforcement: an `awk` check in the `cafe` CI job (T003) and in the final gate (T038) fails when an `export` in `cafe/src/*.js` has no JSDoc block ending directly above it. The check proves presence, not type correctness, because it does not read the annotations, so annotation accuracy rests on review of the diff. Domain logic: none exists (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
 | 4. Ruff | PASS | `cafe/` holds only JavaScript, so Ruff ignores it. The one new Python file must pass `ruff check` and `ruff format --check`. |
 | Invariants I1 to I4 | N/A | I1 to I4 govern store scope, pools, product identity, and stock writes. This feature has no data at all, which is the strongest possible compliance and is why FR-006 is absolute. |
 | Data layer rules | N/A | No model, no query, no index, no transaction, no migration. |
@@ -97,8 +97,8 @@ test file, one CI job, one walkthrough document.
 **Post-design re-check**: PASS. `research.md`, `data-model.md`, and
 `contracts/interaction.md` add no dependency, no server call, no stored value, and no second
 outbound link. The only new moving part is a build step, which decision 39 requires. Gate 4 is
-now backed by the `awk` JSDoc check in T003 and T038, an executable check rather than an
-inference from the task list.
+now backed by the `awk` JSDoc check in T003 and T038, which proves a block is present above every
+export rather than inferring compliance from the task list.
 
 ## Complexity Tracking
 
@@ -189,7 +189,8 @@ panel). It contains no HTTP and no route, because the scene has neither.
 |---|---|
 | FR-001 to FR-003 | `cafe/build.mjs`, `cafe/src/index.html`, `cafe/src/world.js` |
 | FR-004 | `cafe/src/index.html`, `cafe/src/main.js`, `cafe/src/ui.js` |
-| FR-005, FR-006 | `cafe/src/` as a whole, enforced by assert 2 in `tests/test_cafe_scene.py` |
+| FR-005 | `cafe/src/` as a whole, enforced by assert 2 in `tests/test_cafe_scene.py` and the absolute URL grep in `quickstart.md` step 3 |
+| FR-006 | `cafe/src/` and the built output, with the no API clause enforced by assert 2 and the product data clause by the SC-006 grep in T038 |
 | FR-007, FR-008 | `cafe/src/controls.js` |
 | FR-009 | `cafe/src/controls.js` (yard clamp plus trailer clamp) |
 | FR-010 | `cafe/src/ui.js` (hint) |

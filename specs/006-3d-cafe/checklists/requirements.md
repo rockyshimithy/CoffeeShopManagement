@@ -49,6 +49,9 @@
   SC-001 defines the test machine class and its recorded fields, FR-009 puts the trailer on the
   yard's far edge, FR-014 and FR-021 define secondary objects and name the Plaque, FR-004 and
   FR-010 hide the hint with the fallback, and FR-030 names all four built files.
+- SC-006 measures the name and price clauses only. The stock clause in FR-006 has no string
+  check, because a demo stock count is a small integer that cannot be told apart from a layout
+  value. It holds by construction, since the scene reads no product data source.
 - No [NEEDS CLARIFICATION] markers were used. The following items were settled in the Clarify
   phase and each has a safe default written into the spec: the exact placement of the
   Plaque, whether the board ever links out, the walkable area's dimensions, whether the

@@ -61,6 +61,9 @@ Then check the subpath case, which is what FR-002 is for. Stop the server, run
 `python3 -m http.server 8080 --directory cafe` from the repository root, and open
 `http://localhost:8080/dist/`. Expected: identical, with no 404 in the network tab.
 
+Then resize the window to 320 px wide and back. Expected: the canvas refills, the view does not
+stretch, and no horizontal scroll appears.
+
 ## 5. Walk to the plaque and leave through the shop
 
 1. Click once in the canvas. The pointer locks, and the hint disappears (US1 scenario 2).
@@ -74,6 +77,9 @@ port 8000 (`make run-dev`) for step 4 to land somewhere real.
 
 ## 6. Trigger the machine, twice, and once while hidden
 
+Rest the pointer on the espresso machine first: it highlights and shows the label "Espresso
+machine", and the label clears when the pointer leaves (FR-014).
+
 1. Walk to the window and click the espresso machine. One sequence plays: the button moves, steam
    rises, the cup fills, the machine settles (US2 scenario 1).
 2. Click again while it plays. Nothing restarts (US2 scenario 2).
@@ -82,6 +88,9 @@ port 8000 (`make run-dev`) for step 4 to land somewhere real.
    frozen (US2 scenario 4).
 
 ## 7. Open the Services board and close it three ways
+
+Rest the pointer on the board first: it highlights and shows the label "Services", and the label
+clears when the pointer leaves (FR-014).
 
 1. Click the board. The camera eases toward it and the panel opens (US4 scenario 1).
 2. Read the panel. Exactly five rows, in this order: Software Engineering, 3D, Cooking, Games,
@@ -100,7 +109,9 @@ On a phone, or with device emulation set to a touch device:
 1. Load the page. Drag one finger. The camera looks around and no hover label appears
    (US3 scenarios 2 and 3).
 2. Tap the machine. It plays. Tap the board. The panel opens.
-3. In portrait, the whole scene is visible with no horizontal scroll (US3 scenario 5).
+3. In portrait, the whole scene is visible with no horizontal scroll (US3 scenario 5). Rotate the
+   device to landscape and back: the canvas refills with no horizontal scroll and the view keeps
+   its heading.
 
 On the desktop, with no pointer:
 
@@ -169,9 +180,9 @@ the 384 tests that exist today plus the three, and Ruff is clean. No existing te
 
 | Measure | How | Where it goes |
 |---|---|---|
-| SC-001, usable within 3 s on a mid range laptop and 10 Mbit | Throttle to 10 Mbit in devtools, reload cold, time to the first camera response, record browser, version, OS, and hardware acceleration state | `walkthrough.md` results block |
+| SC-001, usable within 3 s on a mid range laptop and 10 Mbit | Throttle to 10 Mbit in devtools, reload cold, time to the first camera response, record browser, version, OS, hardware acceleration state, CPU model, and RAM | `walkthrough.md` results block |
 | SC-002, compressed JS under 250 KiB (256000 bytes) | Step 2 output | `walkthrough.md` results block |
-| SC-003, zero third party hosts | Step 3 plus the network tab | `walkthrough.md` results block |
+| SC-003, zero third party hosts | The network tab, kept recording from cold load through the final plaque navigation (step 5 item 4) | `walkthrough.md` results block |
 | SC-007, first time visitor reaches the shop in under 30 s | Stopwatch, one run, one person | `walkthrough.md` results block |
 | SC-008, one desktop and one touch browser pass | Steps 5 to 9, with browser, version, OS, and hardware acceleration state | `walkthrough.md` results block |
 
