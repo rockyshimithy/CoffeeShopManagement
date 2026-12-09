@@ -182,7 +182,7 @@ resumes. A key held during the close is honoured on the next frame, not lost.
 
 1. Two lines describing the scene.
 2. The five service names, as text.
-3. One anchor to the shop, `id="fallback-shop"`.
+3. One anchor to the shop, `id="fallback-shop"`, unless FR-024 removes it for an invalid address.
 
 It is not a modal, not an error dialogue, and it never covers a running scene. Once hidden it
 stays hidden: a later render error does not bring it back, because the visitor has already seen a
@@ -194,9 +194,11 @@ working scene. An invalid shop address (FR-024) is treated as a failed start, so
 
 1. The committed `shopUrl` is an absolute `http` or `https` URL and not empty.
 2. No file in `cafe/src/` contains `fetch(`, `XMLHttpRequest`, `WebSocket`, `EventSource`, or
-   `navigator.sendBeacon`, and no file except `config.js` contains an absolute `http` or `https`
-   URL outside a comment.
-3. `cafe/src/services.js` holds exactly five names in the recorded order.
+   `navigator.sendBeacon`. The only absolute `http` or `https` URLs allowed in `cafe/src/` are the
+   committed shop default, in exactly two places: the `shopUrl` value in `config.js` and the `href`
+   of the single `#fallback-shop` anchor in `index.html` (FR-004, R10). Any other absolute URL fails.
+   Comment lines are ignored.
+3. `cafe/src/services.js` holds exactly five names in the recorded order, and the fallback markup in `index.html` lists the same five names.
 
 ## 11. Out of contract
 

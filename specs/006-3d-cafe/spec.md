@@ -1,6 +1,6 @@
 # Feature Specification: M5 3D Cafe: Walkable Trailer That Routes to the Shop
 
-**Feature Branch**: `006-3d-cafe`
+**Feature Branch**: `feature/006-3d-cafe`
 
 **Created**: 2026-12-09
 
@@ -68,7 +68,7 @@ The same visitor opens the scene on a phone. Dragging one finger looks around, a
 
 ### User Story 4 - A visitor reads the Services board (Priority: P4)
 
-On the trailer's outside wall, beside the order window, hangs a Services board. The visitor clicks or taps it, the camera eases to face it, and a readable panel opens listing the five services: Software Engineering, 3D, Cooking, Games, and VR/XR.
+On the trailer's outside wall, beside the service window (hatch), hangs a Services board. The visitor clicks or taps it, the camera eases to face it, and a readable panel opens listing the five services: Software Engineering, 3D, Cooking, Games, and VR/XR.
 
 **Why this priority**: It turns the scene into a working portfolio menu. It is last because it carries the only external dependency in the feature, which is its content, and the other three stories ship without it.
 
@@ -109,7 +109,7 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 - **FR-001**: The scene MUST ship as a set of static files that run with no application server behind them.
 - **FR-002**: Every asset reference MUST be relative, so the site works at a domain root and at a subpath.
 - **FR-003**: The scene MUST render a coffee trailer exterior, a ground plane, a sky, and the counter interior visible through the service window.
-- **FR-004**: The page MUST carry a plain text fallback in its markup, hidden once the scene starts successfully and shown when 3D rendering cannot start, JavaScript is unavailable, or the shop address is invalid (FR-024). It MUST describe the scene in two lines, list the five service names, and offer the shop link.
+- **FR-004**: The page MUST carry a plain text fallback in its markup, hidden once the scene starts successfully and shown when 3D rendering cannot start, JavaScript is unavailable, or the shop address is invalid (FR-024). It MUST describe the scene in two lines, list the five service names, and offer the shop link, except when FR-024 removes that link for an invalid address.
 - **FR-005**: The scene MUST make no runtime request to any host other than its own.
 - **FR-006**: The scene MUST NOT read the project's API and MUST NOT contain product names, prices, or stock numbers.
 
@@ -128,7 +128,7 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 - **FR-014**: Secondary objects MUST highlight and show a text label while the pointer rests on them, and clear when it leaves.
 - **FR-015**: Hover labels are NOT required on touch devices, where hover does not exist.
 - **FR-016**: Activating the Services board MUST ease the camera toward the board and open a panel.
-- **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source.
+- **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source. The array in `cafe/src/services.js` is the authoritative copy; the same five names in the fallback markup MUST match it.
 - **FR-018**: The panel MUST close on the close control, on Escape, and on activation outside it, and the camera MUST be free afterwards.
 - **FR-019**: While the panel is open, camera movement and other interactions MUST be suspended.
 - **FR-020**: The panel MUST be operable by keyboard and MUST identify itself as a dialog to assistive technology.
@@ -165,12 +165,12 @@ On the trailer's outside wall, beside the order window, hangs a Services board. 
 
 ### Measurable Outcomes
 
-- **SC-001**: The scene reaches a usable state, meaning the camera responds to input, within 3 seconds on a mid range laptop over a 10 Mbit connection, measured once and recorded.
-- **SC-002**: The transferred JavaScript for a cold load is under 250 KB compressed, measured on the built output.
-- **SC-003**: In 100 percent of walkthrough runs, zero requests go to any third-party host.
-- **SC-004**: In 100 percent of deploys, the shop address in the deployed configuration equals the environment's shop address, and the committed default never ships unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
-- **SC-005**: In 100 percent of walkthrough attempts, activating the shop plaque lands on the shop's home page.
-- **SC-006**: The built output contains zero product names, prices, or stock numbers.
+- **SC-001**: The scene reaches a usable state, meaning the camera responds to input, within 3 seconds on a mid range laptop over a 10 Mbit connection, measured once and recorded with the browser, version, operating system, and hardware acceleration state of the test machine (the same fields SC-008 records).
+- **SC-002**: The transferred JavaScript for a cold load is under 250 KiB (256000 bytes) compressed, measured on the built output.
+- **SC-003**: The recorded walkthrough run shows zero requests to any third-party host, measured once in the network tab and recorded.
+- **SC-004**: The recorded deploy rewrite check (quickstart.md step 11) shows the shop address in the deployed configuration equals the environment's shop address, and that a committed default cannot ship unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
+- **SC-005**: The recorded walkthrough attempt with the shop plaque lands on the shop's home page, measured once and recorded.
+- **SC-006**: The built output contains zero product names, prices, or stock numbers, checked by grepping the four `cafe/dist/` files for the demo product names from `populate_shop` and reading the authored files (`index.html`, `styles.css`, `config.js`), with the observed result recorded in `walkthrough.md`.
 - **SC-007**: A visitor who has never seen the scene reaches the shop page in under 30 seconds from opening it, measured once and recorded.
 - **SC-008**: The walkthrough passes on one desktop browser and one touch device, with the browser name, version, operating system, and hardware acceleration state recorded.
 

@@ -33,8 +33,8 @@ unminified source that goes stale); Vite (a larger toolchain for one page, and d
 
 **Decision**: import only the classes used (`WebGLRenderer`, `Scene`, `PerspectiveCamera`,
 `Mesh`, `MeshStandardMaterial`, and the geometry and light classes), and let `esbuild` tree shake.
-`build.mjs` prints the gzipped size of `app.js` and, with `--enforce-budget`, exits non zero above
-250 KB compressed, which is SC-002.
+`build.mjs` prints the gzipped size of `app.js` and, with `--enforce-budget`, exits non zero at
+256000 bytes (250 KiB) compressed or more, which is SC-002.
 
 **Rationale**: SC-002 is a hard number, so the build has to report the number that decides it,
 in the same place the artifact is produced. Tree shaking helps, but the renderer pulls in most of
@@ -165,9 +165,12 @@ while hidden (it does stop, which is exactly why the elapsed value would be stal
 
 **Decision**: `cafe/src/config.js` assigns one object:
 `window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" }`. It is copied verbatim into
-`cafe/dist/config.js` and loaded by a classic script tag before `app.js`. At load, `plaque.js`
-accepts `shopUrl` only if it parses with `new URL` and the protocol is `http:` or `https:`.
-Otherwise the scene treats it as a failed start: the fallback stays visible, the scene stays hidden, and no link is offered.
+`cafe/dist/config.js` and loaded by a classic script tag before `app.js`. The boot gate in
+`main.js` validates `CAFE_CONFIG.shopUrl` once with `new URL` (protocol `http:` or `https:`) and
+stores the address, or `null`, in runtime state, so there is a single validator and no second
+parse. `plaque.js` reads that stored address at load. When the boot gate rejects the value, it
+treats the page as a failed start: the fallback stays visible, the scene stays hidden, and no
+link is offered.
 
 **Rationale**: FR-023 and FR-024. A file that a deploy replaces with one line is the cheapest
 thing that satisfies "one build serves every environment". `new URL` plus a protocol check is the
@@ -241,14 +244,20 @@ labels only".
 1. `cafe/src/config.js` contains a `shopUrl` whose value parses as an absolute `http` or `https`
    URL, and it is not an empty string.
 2. No file under `cafe/src/` contains a request primitive (`fetch`, `XMLHttpRequest`, `WebSocket`,
-   `EventSource`, `navigator.sendBeacon`) and no file under `cafe/src/` contains an absolute
-   `http` or `https` URL except `config.js` (the shop address) and comment lines that name a
-   documentation URL.
+   `EventSource`, `navigator.sendBeacon`). The only absolute `http` or `https` URLs allowed anywhere
+   under `cafe/src/` are the committed shop default, in exactly two places: the `shopUrl` value in
+   `config.js` and the `href` of the single `#fallback-shop` anchor in `index.html` (FR-004, R10).
+   Any other absolute URL, or the default in any other spot, fails. Comment lines that name a
+   documentation URL are ignored.
 3. `cafe/src/services.js` holds exactly five names, in order: Software Engineering, 3D, Cooking,
-   Games, VR/XR, taken from the name strings in the array literal.
+   Games, VR/XR, taken from the name strings in the array literal, and `index.html`'s fallback lists
+   the same five names.
 
 The walkthrough lives in `walkthrough.md` with a results table, and the observed result is
-recorded against the task in `tasks.md`, following `T039` in `specs/005-shop/tasks.md`.
+recorded against the task in `tasks.md`, following `T039` in `specs/005-shop/tasks.md`. The test
+module resolves its source directory from an optional `CAFE_SRC_ROOT` environment override
+(default: the repository's `cafe/src/`), so the negative proof in T033 runs against scratch copies
+without touching the tree.
 
 **Rationale**: FR-031 and FR-032. These three rules are decidable from the source, so pytest is
 the honest tool. Parsing the array literal by regex is deliberate: it is one line of Python,

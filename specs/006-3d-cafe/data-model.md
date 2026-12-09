@@ -44,8 +44,9 @@ window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" };
 Rules:
 
 - Accepted only when `new URL(value)` parses and `protocol` is `http:` or `https:` (FR-024).
-- When the value is missing, empty, unparsable, or another protocol, the plaque's link is removed,
-  its activation is disabled, and the fallback block is shown. No broken link is ever rendered.
+- When the value is missing, empty, unparsable, or another protocol, the boot gate in `main.js`
+  treats it as a failed start: `#fallback` stays visible, `#scene` stays hidden, and
+  `#fallback-shop` is removed. `plaque.js` never runs, so no broken link is ever rendered.
 - The committed value must itself be absolute, because assert 1 checks it (FR-031) and because a
   forgotten rewrite must still produce a working local link.
 
@@ -93,6 +94,7 @@ written to `localStorage`, `sessionStorage`, a cookie, or the URL.
 
 | Field | Values | Changed by |
 |---|---|---|
+| `shopUrl` | validated absolute address, or `null` | Boot (the single FR-024 validator); read by `plaque.js` |
 | `sceneState` | `BOOTING`, `INTRO`, `FREE` | Boot, intro end, any input during the intro |
 | `panelState` | `CLOSED`, `EASING`, `OPEN` | Board activation, camera ease end, dialog close |
 | `machineState` | `IDLE`, `PLAYING` | Machine activation, sequence end, tab hidden |

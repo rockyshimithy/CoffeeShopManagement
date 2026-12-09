@@ -65,8 +65,8 @@ here.
 **Project Type**: static single page site, built offline, with a bundled script.
 
 **Performance Goals**: interactive within 3 seconds on a mid range laptop over 10 Mbit (SC-001);
-under 250 KB compressed JavaScript on a cold load (SC-002); 60 fps target, and any dropped frame
-must still let every interaction complete; zero third-party requests (SC-003, FR-005).
+under 250 KiB (256000 bytes) compressed JavaScript on a cold load (SC-002); 60 fps target, and any dropped frame
+must still let every interaction complete, checked under a 6x CPU throttle in the walkthrough; zero third-party requests (SC-003, FR-005).
 
 **Constraints**: every asset reference is relative (FR-002). No file is fetched at runtime beyond
 the page itself, `styles.css`, `config.js`, and `app.js`. Device pixel ratio is capped (FR-025).
@@ -88,7 +88,7 @@ test file, one CI job, one walkthrough document.
 | 1. Domain boundary rule | PASS | The scene imports nothing from any context and calls no API (FR-005, FR-006). The dependency arrow is empty, so it cannot be violated. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no state library, no tween library, no physics engine, no loader, no asset pipeline beyond `esbuild`. Two dependencies, both required by decision 39. Every rejected abstraction is in `research.md`. |
 | 3. Strict SDD | PASS | Spec and clarify are done; this plan, then tasks, then a reviewer runs `/speckit.analyze` before any code. |
-| 4. Type hints and tests for a feature | PASS with a note | No Python production code exists to type. The three source asserts cover the three rules that can be checked without a browser, and the walkthrough covers the rest. Decision 40 records why a browser test tool is deferred. |
+| 4. Type hints and tests for a feature | PASS | Scope: the type-hint and unit-test standard applies to the Python code in this feature. The JavaScript surface is a separate static site (MACRO section 2) with no domain logic to unit-test; decision 40 verifies it with three source asserts plus one walkthrough. The one Python file, `tests/test_cafe_scene.py`, carries basic type hints (T008). Decision 40 records why a browser test tool is deferred. |
 | 4. Ruff | PASS | `cafe/` holds only JavaScript, so Ruff ignores it. The one new Python file must pass `ruff check` and `ruff format --check`. |
 | Invariants I1 to I4 | N/A | I1 to I4 govern store scope, pools, product identity, and stock writes. This feature has no data at all, which is the strongest possible compliance and is why FR-006 is absolute. |
 | Data layer rules | N/A | No model, no query, no index, no transaction, no migration. |
@@ -176,7 +176,7 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | Phase | Content | Exit |
 |---|---|---|
 | 1. Setup | Baseline, package, lockfile, CI job | The baseline is green and the build command exists |
-| 2. Foundational | Build, page shell, styles, config, services data, boot, UI primitives, the three asserts | The page loads, shows nothing but the fallback and the hint, and the asserts pass |
+| 2. Foundational | Build, page shell, styles, config, services data, boot, UI primitives, the three asserts | The page loads and the boot path runs (an empty canvas plus the hint on a capable browser with a valid address, the fallback otherwise), and the asserts pass |
 | 3. US1 | World, movement, intro ease, plaque, gaze, link | A visitor walks to the hatch and leaves through the shop |
 | 4. US2 | Machine and sequence | The machine plays, refuses a second click, and recovers from a hidden tab |
 | 5. US3 | Touch, coarse pointer, keyboard proxies | The same interactions work by tap and by Tab and Enter |
@@ -198,7 +198,7 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | FR-014, FR-015 | `cafe/src/pick.js`, `cafe/src/ui.js` (label element) |
 | FR-016 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css` |
 | FR-021, FR-022 | `cafe/src/plaque.js`, `cafe/src/config.js` |
-| FR-023, FR-024 | `cafe/src/config.js`, `cafe/src/plaque.js` |
+| FR-023, FR-024 | `cafe/src/config.js`, `cafe/src/main.js` (single validator), `cafe/src/plaque.js` (consumer) |
 | FR-025 to FR-027 | `cafe/src/main.js` |
 | FR-028, FR-033 | `cafe/src/main.js` (intro), `cafe/src/machine.js` (reduced path) |
 | FR-029 | Every module; verified in the walkthrough with the console open |

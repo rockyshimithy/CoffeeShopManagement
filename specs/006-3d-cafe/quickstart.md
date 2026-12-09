@@ -30,7 +30,7 @@ ls -la cafe/dist
 ```
 
 Expected: exactly four files, `index.html`, `styles.css`, `config.js`, `app.js`, and the build
-prints the gzipped size of `app.js`. The build exits non zero if that size is 250 KB or more
+prints the gzipped size of `app.js`. The build exits non zero if that size is 250 KiB (256000 bytes) or more
 (SC-002). If it does exit non zero, record the number and stop: do not weaken the budget.
 
 ## 3. Check the artifact is self contained
@@ -38,12 +38,15 @@ prints the gzipped size of `app.js`. The build exits non zero if that size is 25
 ```bash
 grep -n 'src=\|href=' cafe/dist/index.html
 gzip -c cafe/dist/app.js | wc -c
-grep -rn 'https\?://' cafe/dist || echo "no absolute URL in dist"
+grep -n 'https\?://' cafe/dist/index.html cafe/dist/config.js
 ```
 
-Expected: every `src` and `href` starts with `./`. The gzip count is under 256000 bytes. The only
-absolute URL anywhere in `dist` is the committed localhost address inside `config.js`. If another
-one appears, a CDN, a font, or a texture slipped in, and FR-005 is broken.
+Expected: every `<script src>` and `<link href>` starts with `./`; the one absolute `href` is the
+`#fallback-shop` anchor. The gzip count is under 256000 bytes. The absolute-URL grep prints exactly
+two lines, the committed `http://localhost:8000/` in `config.js` and the same value in the
+`#fallback-shop` anchor (the JS-off fallback, R10). Any third line means a CDN, a font, or a texture
+slipped into the authored files, and FR-005 is broken. `app.js` is covered by assert 2 over
+`cafe/src/`; an absolute URL inside the bundled `three` code makes no request.
 
 ## 4. Serve the artifact and open it
 
@@ -124,6 +127,10 @@ US1 scenario 7).
 Fallback, JavaScript off: disable JavaScript, reload. Expected: the same text block and a working
 shop link, with no console error (the spec's edge case list).
 
+Slow device: set a 6x CPU throttle in devtools, reload, trigger the machine, open and close the
+panel, and activate the plaque. Expected: every interaction completes, with no console error, even
+though frames are dropped (spec Edge Cases).
+
 ## 10. Check a broken configuration hides the link
 
 In `cafe/dist/config.js`, set `shopUrl` to `""`, then reload. Expected: the fallback is shown, the canvas stays hidden, and no shop link is offered (FR-024).
@@ -155,8 +162,8 @@ the 384 tests that exist today plus the three, and Ruff is clean. No existing te
 
 | Measure | How | Where it goes |
 |---|---|---|
-| SC-001, usable within 3 s on a mid range laptop and 10 Mbit | Throttle to 10 Mbit in devtools, reload cold, time to the first camera response | `walkthrough.md` results block |
-| SC-002, compressed JS under 250 KB | Step 2 output | `walkthrough.md` results block |
+| SC-001, usable within 3 s on a mid range laptop and 10 Mbit | Throttle to 10 Mbit in devtools, reload cold, time to the first camera response, record browser, version, OS, and hardware acceleration state | `walkthrough.md` results block |
+| SC-002, compressed JS under 250 KiB (256000 bytes) | Step 2 output | `walkthrough.md` results block |
 | SC-003, zero third party hosts | Step 3 plus the network tab | `walkthrough.md` results block |
 | SC-007, first time visitor reaches the shop in under 30 s | Stopwatch, one run, one person | `walkthrough.md` results block |
 | SC-008, one desktop and one touch browser pass | Steps 5 to 9, with browser, version, OS, and hardware acceleration state | `walkthrough.md` results block |
