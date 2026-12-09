@@ -1,7 +1,7 @@
 # Analyze Report: M5 3D Cafe (rerun, working tree with e0a1d59)
 
 **Feature**: `specs/006-3d-cafe` | **Phase**: 7 Analyze (reviewer) | **Date**: 2026-12-09
-**Status**: Read-only cross-artifact review, uncommitted files included at Kyaor's request. 1 CRITICAL, 2 HIGH, 7 MEDIUM, 2 LOW.
+**Status**: Read-only cross-artifact review, uncommitted files included at Kyaor's request. 1 CRITICAL, 2 HIGH, 7 MEDIUM, 2 LOW. Superseded by `reviews/analyze-2026-12-09-rerun-2.md`.
 **Artifacts**: spec.md, plan.md, tasks.md, research.md, data-model.md, contracts/interaction.md, quickstart.md, checklists/requirements.md, .specify/memory/constitution.md, docs/WORKFLOW.md
 
 ## Specification Analysis Report

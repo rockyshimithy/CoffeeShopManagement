@@ -109,30 +109,30 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 - **FR-001**: The scene MUST ship as a set of static files that run with no application server behind them.
 - **FR-002**: Every asset reference MUST be relative, so the site works at a domain root and at a subpath.
 - **FR-003**: The scene MUST render a coffee trailer exterior, a ground plane, a sky, and the counter interior visible through the service window.
-- **FR-004**: The page MUST carry a plain text fallback in its markup, hidden once the scene starts successfully and shown when 3D rendering cannot start, JavaScript is unavailable, or the shop address is invalid (FR-024). It MUST describe the scene in two lines, list the five service names, and offer the shop link, except when FR-024 removes that link for an invalid address.
-- **FR-005**: The scene MUST make no runtime request to any host other than its own.
+- **FR-004**: The page MUST carry a plain text fallback in its markup, hidden once the scene starts successfully and shown when 3D rendering cannot start, JavaScript is unavailable, or the shop address is invalid (FR-024). It MUST describe the scene in two lines, list the five service names, and offer the shop link, except when FR-024 removes that link for an invalid address. Whenever the fallback is shown, the control hint (FR-010) MUST be hidden with it.
+- **FR-005**: The scene MUST make no runtime request to any third-party host. For this rule, first party means the static site's own origin and the configured shop address (FR-023); every other host is third party. The Plaque's navigation to the shop address (FR-021) is first party.
 - **FR-006**: The scene MUST NOT read the project's API and MUST NOT contain product names, prices, or stock numbers.
 
 **Movement and input**
 
 - **FR-007**: On a device with a pointer and keyboard, the visitor MUST be able to walk with the keyboard and look with the pointer, and release the pointer lock with Escape.
 - **FR-008**: On a touch device, the visitor MUST be able to look by dragging one finger and trigger interactions by tapping.
-- **FR-009**: The camera MUST stay inside a bounded 12 m by 12 m yard in front of the trailer, and MUST never pass through the trailer shell.
-- **FR-010**: A control hint MUST be shown until the visitor's first successful input, meaning a movement key, canvas click, tap, or proxy focus that the scene accepts, and MUST be dismissed by it and stay dismissed for the rest of the page's life.
+- **FR-009**: The camera MUST stay inside a bounded 12 m by 12 m yard with the trailer on its far edge, and MUST never pass through the trailer shell, so the camera is kept out of the trailer's inflated footprint at every frame.
+- **FR-010**: A control hint MUST be shown until the visitor's first successful input, meaning a movement key, canvas click, tap, or proxy focus that the scene accepts, and MUST be dismissed by it and stay dismissed for the rest of the page's life. It MUST also be hidden whenever the fallback (FR-004) is shown.
 - **FR-011**: A keyboard-only visitor MUST be able to reach and activate the Plaque and the Services board through their focus proxies, and MUST be able to close the panel.
 
 **Interactions**
 
 - **FR-012**: The espresso machine MUST run one fixed animation sequence on activation, return to idle by itself, and be repeatable.
 - **FR-013**: The espresso machine MUST ignore activation while its sequence is playing.
-- **FR-014**: Secondary objects MUST highlight and show a text label while the pointer rests on them, and clear when it leaves.
+- **FR-014**: Secondary objects, meaning the Services board and the espresso machine, MUST highlight and show a text label while the pointer rests on them, and clear when it leaves. The Plaque is not a secondary object: it reacts to gaze (FR-021).
 - **FR-015**: Hover labels are NOT required on touch devices, where hover does not exist.
 - **FR-016**: Activating the Services board MUST ease the camera toward the board and open a panel.
 - **FR-017**: The panel MUST list exactly five services, one per row, in the recorded order, as text authored in the scene's own source. The array in `cafe/src/services.js` is the authoritative copy; the same five names in the fallback markup MUST match it.
 - **FR-018**: The panel MUST close on the close control, on Escape, and on activation outside it, and the camera MUST be free afterwards.
 - **FR-019**: While the panel is open, camera movement and other interactions MUST be suspended.
 - **FR-020**: The panel MUST be operable by keyboard and MUST identify itself as a dialog to assistive technology.
-- **FR-021**: The shop entrance MUST be a plaque on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, and it MUST work by click and by tap. No QR code ships in this milestone.
+- **FR-021**: The Plaque MUST be the lit address panel on the counter at the open hatch, showing the shop address as text. It MUST be the scene's only outbound link, it MUST point at the configured shop address when JavaScript runs (with JavaScript disabled the fallback anchor keeps the committed default, see Edge Cases and research.md R10), it MUST open in the same tab, and it MUST work by click and by tap. No QR code ships in this milestone.
 - **FR-022**: The scene MUST NOT contain a second outbound link in this milestone.
 
 **Configuration**
@@ -150,7 +150,7 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 
 **Verification**
 
-- **FR-030**: The built output MUST be self-contained: a page, its configuration value, and its script assets, with no file other than those four requested at runtime (FR-005, contract section 1).
+- **FR-030**: The built output MUST be self-contained: exactly four files, the page `index.html`, the stylesheet `styles.css`, the configuration value `config.js`, and the script asset `app.js`, with no file other than those four requested at runtime (FR-005, contract section 1).
 - **FR-031**: Three source asserts MUST exist: the committed shop address is an absolute address, the scene source contains no third-party request, and the service list holds exactly five entries.
 - **FR-032**: One written manual walkthrough MUST exist with a results block, and its observed result MUST be recorded against the task that runs it.
 - **FR-033**: Any visitor input during the intro ease MUST cancel it and leave the camera on the standing pose, so the scene has exactly one starting position.
@@ -165,9 +165,9 @@ On the trailer's outside wall, beside the service window (hatch), hangs a Servic
 
 ### Measurable Outcomes
 
-- **SC-001**: The scene reaches a usable state, meaning the camera responds to input, within 3 seconds on a mid range laptop over a 10 Mbit connection, measured once and recorded with the browser, version, operating system, and hardware acceleration state of the test machine (the same fields SC-008 records).
+- **SC-001**: The scene reaches a usable state, meaning the camera responds to input, within 3 seconds on a mid range laptop, defined as a machine with 4 or more CPU cores, 8 GB or more RAM, and integrated graphics, over a 10 Mbit connection, measured once and recorded with the browser, version, operating system, hardware acceleration state, CPU model, and RAM of the test machine.
 - **SC-002**: The transferred JavaScript for a cold load is under 250 KiB (256000 bytes) compressed, measured on the built output.
-- **SC-003**: The recorded walkthrough run shows zero requests to any third-party host, measured once in the network tab and recorded.
+- **SC-003**: The recorded walkthrough run shows zero requests to any third-party host, where first party means the static site's own origin and the configured shop address (FR-023), measured once in the network tab across the whole walkthrough including the final Plaque navigation, and recorded.
 - **SC-004**: The recorded deploy rewrite check (quickstart.md step 11) shows the shop address in the deployed configuration equals the environment's shop address, and that a committed default cannot ship unnoticed. The JavaScript-disabled fallback anchor is the one recorded exception (research.md R10).
 - **SC-005**: The recorded walkthrough attempt with the shop plaque lands on the shop's home page, measured once and recorded.
 - **SC-006**: The built output contains zero product names, prices, or stock numbers, checked by grepping the four `cafe/dist/` files for the six demo product names and six literal price strings from `populate_shop` (`Ethiopia Guji`, `House Blend`, `Kenya Nyeri`, `Decaf Colombia`, `Ceramic Mug`, `Paper Filters`; `12.50`, `9.00`, `13.50`, `11.00`, `8.00`, `4.50`), reading the authored files (`index.html`, `styles.css`, `config.js`), and confirming none of those three contains a currency symbol or one of those twelve literals. A demo stock count is a small integer that cannot be told apart from a layout value, so the check uses the names and price strings as the product data signals. Bare numeric layout values in `styles.css` are not product data, with the observed result recorded in `walkthrough.md`.

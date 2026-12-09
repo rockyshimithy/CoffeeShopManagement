@@ -88,7 +88,7 @@ test file, one CI job, one walkthrough document.
 | 1. Domain boundary rule | PASS | The scene imports nothing from any context and calls no API (FR-005, FR-006). The dependency arrow is empty, so it cannot be violated. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no state library, no tween library, no physics engine, no loader, no asset pipeline beyond `esbuild`. Two dependencies, both required by decision 39. Every rejected abstraction is in `research.md`. |
 | 3. Strict SDD | PASS | Spec and clarify are done; this plan, then tasks, then a reviewer runs `/speckit.analyze` before any code. |
-| 4. Type hints and tests for a feature | PASS | Every file in this feature carries basic type hints: Python annotations in `tests/test_cafe_scene.py` (T008) and JSDoc type annotations on the exported functions of each `cafe/src/*.js` module (T009 to T030). The scene holds no business domain logic (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
+| 4. Type hints and tests | PASS | Principle 4's type-hint rule is stated and scoped, not reinterpreted. Scope: the Python test file `tests/test_cafe_scene.py` (T008, annotated `pathlib` helpers) and every `cafe/src/*.js` module, which carries basic JSDoc type hints on its exported functions as a standing rule in the `tasks.md` preamble. Enforcement: an `awk` check in the `cafe` CI job (T003) and in the final gate (T038) fails when an `export` in `cafe/src/*.js` has no JSDoc block ending directly above it. Domain logic: none exists (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
 | 4. Ruff | PASS | `cafe/` holds only JavaScript, so Ruff ignores it. The one new Python file must pass `ruff check` and `ruff format --check`. |
 | Invariants I1 to I4 | N/A | I1 to I4 govern store scope, pools, product identity, and stock writes. This feature has no data at all, which is the strongest possible compliance and is why FR-006 is absolute. |
 | Data layer rules | N/A | No model, no query, no index, no transaction, no migration. |
@@ -96,7 +96,9 @@ test file, one CI job, one walkthrough document.
 
 **Post-design re-check**: PASS. `research.md`, `data-model.md`, and
 `contracts/interaction.md` add no dependency, no server call, no stored value, and no second
-outbound link. The only new moving part is a build step, which decision 39 requires.
+outbound link. The only new moving part is a build step, which decision 39 requires. Gate 4 is
+now backed by the `awk` JSDoc check in T003 and T038, an executable check rather than an
+inference from the task list.
 
 ## Complexity Tracking
 
@@ -194,10 +196,12 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | FR-011 | `cafe/src/ui.js` (focus proxies), `cafe/src/main.js` (activation routing) |
 | FR-012, FR-013 | `cafe/src/machine.js` |
 | FR-014, FR-015 | `cafe/src/pick.js`, `cafe/src/ui.js` (label element) |
-| FR-016 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css` |
+| FR-016, FR-018 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css` |
+| FR-017 | `cafe/src/services.js` (authoritative list), `cafe/src/ui.js` (panel rows), `cafe/src/index.html` (fallback copy) |
 | FR-021, FR-022 | `cafe/src/plaque.js`, `cafe/src/config.js` |
 | FR-023, FR-024 | `cafe/src/config.js`, `cafe/src/main.js` (single validator), `cafe/src/plaque.js` (consumer) |
-| FR-025 to FR-027 | `cafe/src/main.js` |
+| FR-025, FR-026 | `cafe/src/main.js` (capped pixel ratio, visibility suspend) |
+| FR-027 | `cafe/src/styles.css` (viewport fill, no horizontal scroll), `cafe/src/main.js` (resize and orientation handler) |
 | FR-028, FR-033 | `cafe/src/main.js` (intro), `cafe/src/machine.js` (reduced path) |
 | FR-029 | Every module; verified in the walkthrough with the console open |
 | FR-030, FR-031 | `cafe/build.mjs`, `tests/test_cafe_scene.py` |
