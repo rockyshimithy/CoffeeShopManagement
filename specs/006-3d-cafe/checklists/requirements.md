@@ -50,3 +50,6 @@
   introductory camera move exists at all, and the wording of the text fallback.
 - The only external dependency is authored content, and it is already in hand: the five service
   names. Descriptions and icons are explicitly a later content change.
+- Deliberate overlap, recorded: FR-005 states the no third-party request rule, FR-030 adds the
+  four-file artifact shape and points back to FR-005, and SC-003 measures the same rule in the
+  walkthrough. One rule, one artifact constraint, one measurement, so no consolidation is needed.

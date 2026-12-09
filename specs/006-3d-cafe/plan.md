@@ -88,7 +88,7 @@ test file, one CI job, one walkthrough document.
 | 1. Domain boundary rule | PASS | The scene imports nothing from any context and calls no API (FR-005, FR-006). The dependency arrow is empty, so it cannot be violated. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no state library, no tween library, no physics engine, no loader, no asset pipeline beyond `esbuild`. Two dependencies, both required by decision 39. Every rejected abstraction is in `research.md`. |
 | 3. Strict SDD | PASS | Spec and clarify are done; this plan, then tasks, then a reviewer runs `/speckit.analyze` before any code. |
-| 4. Type hints and tests for a feature | PASS | Scope: the type-hint and unit-test standard applies to the Python code in this feature. The JavaScript surface is a separate static site (MACRO section 2) with no domain logic to unit-test; decision 40 verifies it with three source asserts plus one walkthrough. The one Python file, `tests/test_cafe_scene.py`, carries basic type hints (T008). Decision 40 records why a browser test tool is deferred. |
+| 4. Type hints and tests for a feature | PASS | Every file in this feature carries basic type hints: Python annotations in `tests/test_cafe_scene.py` (T008) and JSDoc type annotations on the exported functions of each `cafe/src/*.js` module (T009 to T030). The scene holds no business domain logic (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
 | 4. Ruff | PASS | `cafe/` holds only JavaScript, so Ruff ignores it. The one new Python file must pass `ruff check` and `ruff format --check`. |
 | Invariants I1 to I4 | N/A | I1 to I4 govern store scope, pools, product identity, and stock writes. This feature has no data at all, which is the strongest possible compliance and is why FR-006 is absolute. |
 | Data layer rules | N/A | No model, no query, no index, no transaction, no migration. |
@@ -154,13 +154,11 @@ tests/
 
 .github/workflows/
 └── ci.yml                     # CHANGED: one cafe job for build and size budget
-
-.gitignore                     # CHANGED if the nested file is not enough
 ```
 
 **Structure Decision**: a self contained `cafe/` folder at the repository root, next to `src/`
 and `tests/`, because the scene deploys alone (decision 39) and must not be reachable from the
-Django app. `dist/` is a build output and is ignored by git. The module split follows one rule
+Django app. `dist/` is a build output and is ignored by git by `cafe/.gitignore` from T002; the root `.gitignore` is unchanged. The module split follows one rule
 only: a module owns one interactive thing or one input mode, so a reader looking for the machine
 opens `machine.js` and finds all of it.
 

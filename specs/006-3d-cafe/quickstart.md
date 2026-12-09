@@ -10,7 +10,7 @@ The scene has no server, no database, and no migration. Nothing in this guide st
 
 - Node 22 or newer, with npm. This machine has Node 26.13.1, npm 11.20.0.
 - Python 3.12 (already required by the project) for the static file server and the asserts.
-- A desktop browser with WebGL 2 and a phone or touch emulating browser for step 9.
+- A desktop browser with WebGL 2 and a phone or touch emulating browser for step 8.
 - A phone with a QR capable camera is not needed. No QR ships in this milestone.
 
 ## 1. Install the build dependencies
