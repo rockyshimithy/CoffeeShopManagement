@@ -45,7 +45,7 @@ on them. Names are fixed.
 | `#scene` | `<canvas>` | Receives pointer and touch input, hidden until the first successful frame |
 | `#fallback` | `<section>` | Visible by default, carries two lines of description, five service names, and the shop anchor; hidden once the scene starts |
 | `#fallback-shop` | `<a>` | `href` is the committed default, corrected at load from `config.js` when JavaScript runs, removed when the value is invalid (R10) |
-| `#hint` | `<p>` | Describes the controls, shown until the first successful input, dismissible, then never shown again |
+| `#hint` | `<p hidden>` | Hidden in the markup, so a page with JavaScript disabled never shows it beside the fallback; unhidden once after the first successful frame, then describes the controls until the first successful input, dismissible, and never shown again; stays hidden on every fallback path (FR-004, FR-010) |
 | `#label` | `<div aria-live="polite">` | The single hover and gaze label; empty when nothing is targeted |
 | `#panel` | `<dialog aria-label="Services">` | Opened by `showModal()`, closed by `close()` |
 | `#panel-close` | `<button>` | Calls `close()` |
@@ -89,7 +89,7 @@ Rules:
 | Mode | Entered by | Look | Move | Activate | Highlight |
 |---|---|---|---|---|---|
 | Pointer | The first canvas click | Pointer lock, relative movement | `WASD` and arrow keys, 2.0 m/s | Left click | Hover on the pointer ray, plus gaze on the plaque |
-| Touch | The first `pointerdown` with `pointerType: "touch"` | One finger drag | No movement control in this milestone | Tap | None; no hover exists (FR-015) |
+| Touch | The first `pointerdown` with `pointerType: "touch"` | One finger drag | No movement control in this milestone | Tap | No hover highlight; no hover exists in this mode (FR-015). The Plaque's gaze highlight and address label (FR-021) still run |
 | Keyboard | Tab reaches a proxy | None | `WASD` and arrow keys | Enter or Space on the focused proxy | Focus ring on the proxy |
 
 Additional rules:
@@ -103,7 +103,7 @@ Additional rules:
   swallowed from the dialog: the dialog owns focus.
 - Hover is gated on `inputMode`, not on a media query. While `inputMode` is `TOUCH`, hover labels
   are never bound, no hover raycast runs, and no hover state is rendered, even when the device also
-  has a fine pointer (FR-015). A later mouse pointer down returns `inputMode` to `POINTER` and hover
+  has a fine pointer (FR-015). The per-frame gaze raycast and the Plaque's gaze highlight and address label are not hover and keep running in `TOUCH` (FR-021). A later mouse pointer down returns `inputMode` to `POINTER` and hover
   resumes.
 - Every input mode dismisses `#hint` on the first successful input and leaves it dismissed for the
   rest of the page's life (FR-010).
@@ -112,7 +112,7 @@ Additional rules:
 
 | Id | Gaze or hover | Activate | Result | Repeatable |
 |---|---|---|---|---|
-| `shop-plaque` | Highlight plus address label | Click, tap, Enter on `#target-shop` | `location.assign(config.shopUrl)` in the same tab | Yes, it leaves the page |
+| `shop-plaque` | Gaze highlight plus address label, in pointer and touch modes | Click, tap, Enter on `#target-shop` | `location.assign(config.shopUrl)` in the same tab | Yes, it leaves the page |
 | `services-board` | Highlight plus "Services" label | Click, tap, Enter on `#target-services` | Camera eases 0.6 s to face the board, then `#panel.showModal()` | Yes, after the panel closes |
 | `espresso-machine` | Highlight plus "Espresso machine" label | Click or tap only | One machine sequence, then idle | Yes, after the sequence ends |
 

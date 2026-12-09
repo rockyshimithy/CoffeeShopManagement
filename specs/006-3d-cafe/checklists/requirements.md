@@ -36,9 +36,10 @@
   `docs/MACRO.md` decision 39, and the room layout, board, verification, and no-data rules to
   decision 40. The exit criterion is M5 as amended on 2026-12-09.
 - Three requirements state a deliberate limit instead of a capability: FR-006 allows no product
-  data at all, FR-015 forbids hover labels, highlights, and hover raycasts once touch input mode is
-  entered, and FR-022 allows exactly one outbound link. Each is out of scope by decision, not by
-  oversight.
+  data at all, FR-015 forbids hover labels, hover highlights, and hover raycasts once touch input
+  mode is entered, while the Plaque's gaze highlight and address label (FR-021) still run on a
+  touch device, and FR-022 allows exactly one outbound link. Each is out of scope by decision, not
+  by oversight.
 - Documented exceptions, recorded rather than hidden: the spec names the medium (3D rendering,
   WebGL, JavaScript, Three.js) because the feature is that medium; FR-017 names
   `cafe/src/services.js`, FR-021 names `config.js`, and FR-031 names the three source asserts;
@@ -77,3 +78,11 @@
   that same phrase in T010, T032, contract section 6, quickstart step 7, and research.md R11,
   plus the `getBoundingClientRect()` bounds check that stops clicks on the dialog's own padding
   from closing it.
+- Refinement 2026-12-09, after the pass 11 analyze report: FR-015's unqualified "highlight" is
+  settled as the hover highlight only. The Plaque's gaze highlight and address label in FR-021 and
+  US1 scenario 4 therefore run in touch input mode as well. The follow-up task and plan
+  refinements carry the same reading into T018, T025, contract section 4, and contract section 5.
+- Deliberate overlap, recorded: FR-004 and FR-010 both state that the control hint is hidden
+  whenever the fallback is shown, FR-004 inside the fallback rule and FR-010 inside the hint's
+  dismissal rule. Each requirement stays readable and testable on its own, so the repetition is
+  intentional and no consolidation is needed.

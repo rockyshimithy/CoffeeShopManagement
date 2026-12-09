@@ -151,7 +151,7 @@ plain text block with two lines, the five names, and the shop link, and no canva
 US1 scenario 7).
 
 Fallback, JavaScript off: disable JavaScript, reload. Expected: the same text block and a working
-shop link, with no console error (the spec's edge case list).
+shop link, with no control hint visible, and no console error (FR-004, FR-010, the spec's edge case list).
 
 Slow device: set a 6x CPU throttle in devtools, reload, trigger the machine, open and close the
 panel, and activate the plaque. Expected: every interaction completes, with no console error, even

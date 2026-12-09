@@ -199,7 +199,7 @@ panel). It contains no HTTP and no route, because the scene has neither.
 | FR-010 | `cafe/src/ui.js` (hint) |
 | FR-011 | `cafe/src/ui.js` (focus proxies), `cafe/src/main.js` (activation routing) |
 | FR-012, FR-013 | `cafe/src/machine.js` |
-| FR-014, FR-015 | `cafe/src/pick.js`, `cafe/src/ui.js` (label element) |
+| FR-014, FR-015 | `cafe/src/pick.js` (hover raycast, hover highlight, and label switching), `cafe/src/controls.js` (the `inputMode` entry on the first touch `pointerdown` and the return to `POINTER` on a mouse down), `cafe/src/main.js` (the runtime `inputMode`), `cafe/src/board.js` (the board's rest and highlighted materials), `cafe/src/ui.js` (the label element) |
 | FR-016, FR-018 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css`, `cafe/src/controls.js` (the FR-019 movement and look gate), `cafe/src/pick.js` (the activation and hover gate), `cafe/src/main.js` (the runtime `panelState` and `isInputBlocked()`) |
 | FR-017 | `cafe/src/services.js` (authoritative list), `cafe/src/ui.js` (panel rows), `cafe/src/index.html` (fallback copy) |
 | FR-021, FR-022 | `cafe/src/plaque.js`, `cafe/src/config.js`, `cafe/src/pick.js` (gaze highlight and label) |
