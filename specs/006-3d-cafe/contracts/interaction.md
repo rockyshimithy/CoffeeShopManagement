@@ -5,11 +5,11 @@ no request, and no response in this feature (FR-005, FR-006). What follows is wh
 keyboard, a browser, and a deploy may each rely on.
 
 Anything in this file that names a DOM id, an attribute, or a number is required. Anything not
-named here is an implementation choice inside `cafe/src/`.
+named here is an implementation choice inside `3d-cafe/src/`.
 
 ## 1. Page contract
 
-The built artifact in `cafe/dist/` is exactly four files plus the folder structure:
+The built artifact in `3d-cafe/dist/` is exactly four files plus the folder structure:
 
 | File | Purpose | Bundled |
 |---|---|---|
@@ -219,12 +219,12 @@ working scene. An invalid shop address (FR-024) is treated as a failed start, so
 `tests/test_cafe_scene.py` fails the build when any of these stops being true (FR-031):
 
 1. The committed `shopUrl` is an absolute `http` or `https` URL and not empty.
-2. No file in `cafe/src/` contains `fetch(`, `XMLHttpRequest`, `WebSocket`, `EventSource`, or
-   `navigator.sendBeacon`. The only absolute `http` or `https` URLs allowed in `cafe/src/` are the
+2. No file in `3d-cafe/src/` contains `fetch(`, `XMLHttpRequest`, `WebSocket`, `EventSource`, or
+   `navigator.sendBeacon`. The only absolute `http` or `https` URLs allowed in `3d-cafe/src/` are the
    committed shop default, in exactly two places: the `shopUrl` value in `config.js` and the `href`
    of the single `#fallback-shop` anchor in `index.html` (FR-004, R10). Any other absolute URL fails.
    Comment lines are ignored.
-3. `cafe/src/services.js` holds exactly five names in the recorded order, and the fallback markup in `index.html` lists the same five names.
+3. `3d-cafe/src/services.js` holds exactly five names in the recorded order, and the fallback markup in `index.html` lists the same five names.
 
 ## 11. Out of contract
 

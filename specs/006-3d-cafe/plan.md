@@ -12,9 +12,9 @@ and `/speckit.tasks` has since produced `tasks.md`.
 
 ## Summary
 
-One new top level folder, `cafe/`, holding a static Three.js scene with no backend behind it.
-`cafe/src/` holds the page, the configuration value, and about ten ES modules. `esbuild` bundles
-them into `cafe/dist/`, which is the deploy artifact: `index.html`, `styles.css`, `config.js`,
+One new top level folder, `3d-cafe/`, holding a static Three.js scene with no backend behind it.
+`3d-cafe/src/` holds the page, the configuration value, and about ten ES modules. `esbuild` bundles
+them into `3d-cafe/dist/`, which is the deploy artifact: `index.html`, `styles.css`, `config.js`,
 and `app.js`. `three` is pinned to an exact version and bundled, so the built page requests
 nothing from a third party at runtime.
 
@@ -43,11 +43,11 @@ The four hard behaviours, each with its own reason:
 
 **Language/Version**: JavaScript (ES2022 modules) in the browser, built by Node 22 or newer.
 Node 26.13.1 is installed on this machine. Python 3.12 for the source asserts. The required
-runtime is declared as `"engines": { "node": ">=22" }` in `cafe/package.json` (T002), and the CI
+runtime is declared as `"engines": { "node": ">=22" }` in `3d-cafe/package.json` (T002), and the CI
 `setup-node` major 22 is the enforced build runtime; no `.nvmrc` is added.
 
 **Primary Dependencies**: `three`, pinned to one exact version at install time and recorded in
-`cafe/package.json` and `cafe/package-lock.json`, plus `esbuild` pinned to one exact version.
+`3d-cafe/package.json` and `3d-cafe/package-lock.json`, plus `esbuild` pinned to one exact version.
 Both are development dependencies: nothing resolves at runtime. This is decision 39's dependency
 set and nothing is added to it (R1).
 
@@ -87,12 +87,12 @@ test file, one CI job, one walkthrough document.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| 1. Modular monolith, code under `src/apps/` | N/A | This feature adds no Django code. `cafe/` is a static surface, as MACRO section 2 and decision 39 describe. Nothing is added to `INSTALLED_APPS`. |
+| 1. Modular monolith, code under `src/apps/` | N/A | This feature adds no Django code. `3d-cafe/` is a static surface, as MACRO section 2 and decision 39 describe. Nothing is added to `INSTALLED_APPS`. |
 | 1. Domain boundary rule | PASS | The scene imports nothing from any context and calls no API (FR-005, FR-006). The dependency arrow is empty, so it cannot be violated. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no state library, no tween library, no physics engine, no loader, no asset pipeline beyond `esbuild`. Two dependencies, both required by decision 39. Every rejected abstraction is in `research.md`. |
 | 3. Strict SDD | PASS | Spec and clarify are done; this plan, then tasks, then a reviewer runs `/speckit.analyze` before any code. |
-| 4. Type hints and tests | PASS | Principle 4's type-hint rule is stated and scoped, not reinterpreted. Scope: the Python test file `tests/test_cafe_scene.py` (T008, annotated `pathlib` helpers) and every `cafe/src/*.js` module, which the `tasks.md` preamble and T007 require to carry basic JSDoc type hints on its exported bindings, the functions and the one exported array. Enforcement: an `awk` check in the `cafe` CI job (T003) and in the final gate (T039) fails when an `export` in `cafe/src/*.js` has no JSDoc block ending directly above it. The check proves presence, not type correctness, because it does not read the annotations, so annotation accuracy rests on review of the diff. Domain logic: none exists (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
-| 4. Ruff | PASS | `cafe/` holds only JavaScript, so Ruff ignores it. The one new Python file must pass `ruff check` and `ruff format --check`. |
+| 4. Type hints and tests | PASS | Principle 4's type-hint rule is stated and scoped, not reinterpreted. Scope: the Python test file `tests/test_cafe_scene.py` (T008, annotated `pathlib` helpers) and every `3d-cafe/src/*.js` module, which the `tasks.md` preamble and T007 require to carry basic JSDoc type hints on its exported bindings, the functions and the one exported array. Enforcement: an `awk` check in the `cafe` CI job (T003) and in the final gate (T039) fails when an `export` in `3d-cafe/src/*.js` has no JSDoc block ending directly above it. The check proves presence, not type correctness, because it does not read the annotations, so annotation accuracy rests on review of the diff. Domain logic: none exists (MACRO section 2, decision 40), so the unit tests covering core domain logic are the three source asserts in `tests/test_cafe_scene.py`, plus the written walkthrough for client side rules (FR-031, FR-032). Decision 40 records why a browser test tool is deferred. |
+| 4. Ruff | PASS | `3d-cafe/` holds only JavaScript, so Ruff ignores it. The one new Python file must pass `ruff check` and `ruff format --check`. |
 | Invariants I1 to I4 | N/A | I1 to I4 govern store scope, pools, product identity, and stock writes. This feature has no data at all, which is the strongest possible compliance and is why FR-006 is absolute. |
 | Data layer rules | N/A | No model, no query, no index, no transaction, no migration. |
 | Complexity justification | PASS | Two dependencies, both named by decision 39, and both recorded in Complexity Tracking with the simpler alternative that was rejected. |
@@ -135,10 +135,9 @@ specs/006-3d-cafe/
 ### Source Code (repository root)
 
 ```text
-cafe/
+3d-cafe/
 ├── package.json               # NEW: private, scripts, exact pins for three and esbuild
 ├── package-lock.json          # NEW: generated by npm install
-├── .gitignore                 # NEW: node_modules/ and dist/
 ├── build.mjs                  # NEW: esbuild bundle, copy page, css, config, size report
 └── src/
     ├── index.html             # NEW: page, fallback block, hint, dialog, focus proxies
@@ -161,9 +160,11 @@ tests/
 └── ci.yml                     # CHANGED: one cafe job for build and size budget
 ```
 
-**Structure Decision**: a self contained `cafe/` folder at the repository root, next to `src/`
-and `tests/`, because the scene deploys alone (decision 39) and must not be reachable from the
-Django app. `dist/` is a build output and is ignored by git by `cafe/.gitignore` from T002; the root `.gitignore` is unchanged. The module split follows one rule
+**Structure Decision**: a self contained `3d-cafe/` folder at the repository root,
+next to `src/` and `tests/`, because the scene deploys alone (decision 39) and must not be
+reachable from the Django app. `dist/` and `node_modules/` are build outputs ignored by git by one
+section in the root `.gitignore`, added in T002; there is no nested ignore file. The module split
+follows one rule
 only: a module owns one interactive thing or one input mode, so a reader looking for the machine
 opens `machine.js` and finds all of it.
 
@@ -190,23 +191,23 @@ panel). It contains no HTTP and no route, because the scene has neither.
 
 | Requirement | Home |
 |---|---|
-| FR-001 to FR-003 | `cafe/build.mjs`, `cafe/src/index.html`, `cafe/src/world.js` |
-| FR-004 | `cafe/src/index.html`, `cafe/src/main.js`, `cafe/src/ui.js` |
-| FR-005 | `cafe/src/` as a whole, enforced by assert 2 in `tests/test_cafe_scene.py` and the absolute URL grep in `quickstart.md` step 3 |
-| FR-006 | `cafe/src/` and the built output, with the no API clause enforced by assert 2 and the product data clause by the SC-006 grep in T039 |
-| FR-007, FR-008 | `cafe/src/controls.js` |
-| FR-009 | `cafe/src/controls.js` (yard clamp plus trailer clamp) |
-| FR-010 | `cafe/src/ui.js` (hint) |
-| FR-011 | `cafe/src/ui.js` (focus proxies), `cafe/src/main.js` (activation routing) |
-| FR-012, FR-013 | `cafe/src/machine.js` |
-| FR-014, FR-015 | `cafe/src/pick.js` (hover raycast, hover highlight, and label switching), `cafe/src/controls.js` (the `inputMode` entry on the first touch `pointerdown` and the return to `POINTER` on a mouse down), `cafe/src/main.js` (the runtime `inputMode`), `cafe/src/board.js` (the board's rest and highlighted materials), `cafe/src/ui.js` (the label element) |
-| FR-016, FR-018 to FR-020 | `cafe/src/board.js`, `cafe/src/ui.js`, `cafe/src/styles.css`, `cafe/src/controls.js` (the FR-019 movement and look gate), `cafe/src/pick.js` (the activation and hover gate), `cafe/src/main.js` (the runtime `panelState` and `isInputBlocked()`) |
-| FR-017 | `cafe/src/services.js` (authoritative list), `cafe/src/ui.js` (panel rows), `cafe/src/index.html` (fallback copy) |
-| FR-021, FR-022 | `cafe/src/plaque.js`, `cafe/src/config.js`, `cafe/src/pick.js` (gaze highlight and label) |
-| FR-023, FR-024 | `cafe/src/config.js`, `cafe/src/main.js` (single validator), `cafe/src/plaque.js` (consumer) |
-| FR-025, FR-026 | `cafe/src/main.js` (capped pixel ratio, visibility suspend) |
-| FR-027 | `cafe/src/styles.css` (viewport fill, no horizontal scroll), `cafe/src/main.js` (resize and orientation handler) |
-| FR-028, FR-033 | `cafe/src/main.js` (intro), `cafe/src/machine.js` (reduced path) |
+| FR-001 to FR-003 | `3d-cafe/build.mjs`, `3d-cafe/src/index.html`, `3d-cafe/src/world.js` |
+| FR-004 | `3d-cafe/src/index.html`, `3d-cafe/src/main.js`, `3d-cafe/src/ui.js` |
+| FR-005 | `3d-cafe/src/` as a whole, enforced by assert 2 in `tests/test_cafe_scene.py` and the absolute URL grep in `quickstart.md` step 3 |
+| FR-006 | `3d-cafe/src/` and the built output, with the no API clause enforced by assert 2 and the product data clause by the SC-006 grep in T039 |
+| FR-007, FR-008 | `3d-cafe/src/controls.js` |
+| FR-009 | `3d-cafe/src/controls.js` (yard clamp plus trailer clamp) |
+| FR-010 | `3d-cafe/src/ui.js` (hint) |
+| FR-011 | `3d-cafe/src/ui.js` (focus proxies), `3d-cafe/src/main.js` (activation routing) |
+| FR-012, FR-013 | `3d-cafe/src/machine.js` |
+| FR-014, FR-015 | `3d-cafe/src/pick.js` (hover raycast, hover highlight, and label switching), `3d-cafe/src/controls.js` (the `inputMode` entry on the first touch `pointerdown` and the return to `POINTER` on a mouse down), `3d-cafe/src/main.js` (the runtime `inputMode`), `3d-cafe/src/board.js` (the board's rest and highlighted materials), `3d-cafe/src/ui.js` (the label element) |
+| FR-016, FR-018 to FR-020 | `3d-cafe/src/board.js`, `3d-cafe/src/ui.js`, `3d-cafe/src/styles.css`, `3d-cafe/src/controls.js` (the FR-019 movement and look gate), `3d-cafe/src/pick.js` (the activation and hover gate), `3d-cafe/src/main.js` (the runtime `panelState` and `isInputBlocked()`) |
+| FR-017 | `3d-cafe/src/services.js` (authoritative list), `3d-cafe/src/ui.js` (panel rows), `3d-cafe/src/index.html` (fallback copy) |
+| FR-021, FR-022 | `3d-cafe/src/plaque.js`, `3d-cafe/src/config.js`, `3d-cafe/src/pick.js` (gaze highlight and label) |
+| FR-023, FR-024 | `3d-cafe/src/config.js`, `3d-cafe/src/main.js` (single validator), `3d-cafe/src/plaque.js` (consumer) |
+| FR-025, FR-026 | `3d-cafe/src/main.js` (capped pixel ratio, visibility suspend) |
+| FR-027 | `3d-cafe/src/styles.css` (viewport fill, no horizontal scroll), `3d-cafe/src/main.js` (resize and orientation handler) |
+| FR-028, FR-033 | `3d-cafe/src/main.js` (intro), `3d-cafe/src/machine.js` (reduced path) |
 | FR-029 | Every module; verified in the walkthrough with the console open |
-| FR-030, FR-031 | `cafe/build.mjs`, `tests/test_cafe_scene.py` |
+| FR-030, FR-031 | `3d-cafe/build.mjs`, `tests/test_cafe_scene.py` |
 | FR-032 | `specs/006-3d-cafe/walkthrough.md`, results recorded in `tasks.md` |

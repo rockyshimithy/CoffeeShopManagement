@@ -4,8 +4,8 @@ Phase 0 decisions. Each entry states the decision, why it wins here, and what wa
 Claims that can be checked locally name the check. Claims that need a measurement say so and the
 measurement is a task.
 
-Carried in and not repeated: decision 39 (own static site, `cafe/src/`, exact pin on `three`,
-`esbuild` the only build dependency, `cafe/dist/` the artifact, one outbound link at an absolute
+Carried in and not repeated: decision 39 (own static site, `3d-cafe/src/`, exact pin on `three`,
+`esbuild` the only build dependency, `3d-cafe/dist/` the artifact, one outbound link at an absolute
 URL in `config.js`), decision 40 (trailer room, authored five names, HTML panel, hover labels on
 secondary objects, three source asserts plus one manual walkthrough, no browser test tool), and
 decision 38 (pytest plus a written manual checklist is the project's precedent for client side
@@ -13,10 +13,10 @@ rules).
 
 ## R1. Folder shape, build, and the one place a dependency is allowed
 
-**Decision**: `cafe/package.json` is private, `"type": "module"`, and holds exactly two
+**Decision**: `3d-cafe/package.json` is private, `"type": "module"`, and holds exactly two
 `devDependencies`: `three` and `esbuild`, each written with an exact version (no `^`, no `~`), and
-`three` is imported by name so `esbuild` bundles it. `cafe/build.mjs` runs one esbuild build in
-`iife` format, then copies `index.html`, `styles.css`, and `config.js` into `cafe/dist/`.
+`three` is imported by name so `esbuild` bundles it. `3d-cafe/build.mjs` runs one esbuild build in
+`iife` format, then copies `index.html`, `styles.css`, and `config.js` into `3d-cafe/dist/`.
 
 **Rationale**: decision 39. An IIFE bundle avoids module resolution at runtime and works when the
 folder is opened over `file://` or served from a subpath, which FR-002 and the "runs with no
@@ -167,9 +167,9 @@ while hidden (it does stop, which is exactly why the elapsed value would be stal
 
 ## R10. Configuration is one file, validated at load, with a committed default
 
-**Decision**: `cafe/src/config.js` assigns one object:
+**Decision**: `3d-cafe/src/config.js` assigns one object:
 `window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" }`. It is copied verbatim into
-`cafe/dist/config.js` and loaded by a classic script tag before `app.js`. The boot gate in
+`3d-cafe/dist/config.js` and loaded by a classic script tag before `app.js`. The boot gate in
 `main.js` validates `CAFE_CONFIG.shopUrl` once with `new URL` (protocol `http:` or `https:`) and
 stores the address, or `null`, in runtime state, so there is a single validator and no second
 parse. `plaque.js` reads that stored address at load. When the boot gate rejects the value, it
@@ -250,22 +250,22 @@ labels only".
 
 **Decision**: `tests/test_cafe_scene.py` holds exactly three tests, no database:
 
-1. `cafe/src/config.js` contains a `shopUrl` whose value parses as an absolute `http` or `https`
+1. `3d-cafe/src/config.js` contains a `shopUrl` whose value parses as an absolute `http` or `https`
    URL, and it is not an empty string.
-2. No file under `cafe/src/` contains a request primitive (`fetch`, `XMLHttpRequest`, `WebSocket`,
+2. No file under `3d-cafe/src/` contains a request primitive (`fetch`, `XMLHttpRequest`, `WebSocket`,
    `EventSource`, `navigator.sendBeacon`). The only absolute `http` or `https` URLs allowed anywhere
-   under `cafe/src/` are the committed shop default, in exactly two places: the `shopUrl` value in
+   under `3d-cafe/src/` are the committed shop default, in exactly two places: the `shopUrl` value in
    `config.js` and the `href` of the single `#fallback-shop` anchor in `index.html` (FR-004, R10).
    Any other absolute URL, or the default in any other spot, fails. Comment lines that name a
    documentation URL are ignored.
-3. `cafe/src/services.js` holds exactly five names, in order: Software Engineering, 3D, Cooking,
+3. `3d-cafe/src/services.js` holds exactly five names, in order: Software Engineering, 3D, Cooking,
    Games, VR/XR, taken from the name strings in the array literal, and `index.html`'s fallback lists
    the same five names.
 
 The walkthrough lives in `walkthrough.md` with a results table, and the observed result is
 recorded against the task in `tasks.md`, following `T039` in `specs/005-shop/tasks.md`. The test
 module resolves its source directory from an optional `CAFE_SRC_ROOT` environment override
-(default: the repository's `cafe/src/`), so the negative proof in T034 runs against scratch copies
+(default: the repository's `3d-cafe/src/`), so the negative proof in T034 runs against scratch copies
 without touching the tree.
 
 **Rationale**: FR-031 and FR-032. These three rules are decidable from the source, so pytest is
@@ -281,8 +281,8 @@ build having run).
 ## R15. CI gets one `cafe` job, separate from lint and tests
 
 **Decision**: `.github/workflows/ci.yml` gains a `cafe` job on `ubuntu-slim`: checkout,
-`actions/setup-node` with a fixed Node version and npm cache, `npm ci` in `cafe/`,
-`npm run build -- --enforce-budget`, and `node --check cafe/dist/app.js`.
+`actions/setup-node` with a fixed Node version and npm cache, `npm ci` in `3d-cafe/`,
+`npm run build -- --enforce-budget`, and `node --check 3d-cafe/dist/app.js`.
 
 **Rationale**: the Python asserts read source, so a build that stops working would otherwise be
 invisible until a deploy. The job needs no Docker and no Mongo, so it belongs on the cheap

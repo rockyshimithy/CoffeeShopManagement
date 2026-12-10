@@ -16,17 +16,17 @@ The scene has no server, no database, and no migration. Nothing in this guide st
 ## 1. Install the build dependencies
 
 ```bash
-cd cafe && npm install && cd ..
+cd 3d-cafe && npm install && cd ..
 ```
 
-Expected: `cafe/package-lock.json` exists, and `cafe/package.json` still pins `three` and
+Expected: `3d-cafe/package-lock.json` exists, and `3d-cafe/package.json` still pins `three` and
 `esbuild` to exact versions with no `^`. Only those two packages are added.
 
 ## 2. Build the artifact
 
 ```bash
-cd cafe && npm run build -- --enforce-budget && cd ..
-ls -la cafe/dist
+cd 3d-cafe && npm run build -- --enforce-budget && cd ..
+ls -la 3d-cafe/dist
 ```
 
 Expected: exactly four files, `index.html`, `styles.css`, `config.js`, `app.js`, and the build
@@ -37,9 +37,9 @@ record the number and stop: do not weaken the budget.
 ## 3. Check the artifact is self contained
 
 ```bash
-grep -n 'src=\|href=' cafe/dist/index.html
-expr $(gzip -c cafe/dist/app.js | wc -c) + $(gzip -c cafe/dist/config.js | wc -c)
-grep -n 'https\?://' cafe/dist/index.html cafe/dist/config.js
+grep -n 'src=\|href=' 3d-cafe/dist/index.html
+expr $(gzip -c 3d-cafe/dist/app.js | wc -c) + $(gzip -c 3d-cafe/dist/config.js | wc -c)
+grep -n 'https\?://' 3d-cafe/dist/index.html 3d-cafe/dist/config.js
 ```
 
 Expected: every `<script src>` and `<link href>` starts with `./`; the one absolute `href` is the
@@ -48,19 +48,19 @@ the build is authoritative. The absolute-URL grep prints exactly
 two lines, the committed `http://localhost:8000/` in `config.js` and the same value in the
 `#fallback-shop` anchor (the JS-off fallback, R10). Any third line means a CDN, a font, or a texture
 slipped into the authored files, and FR-005 is broken. `app.js` is covered by assert 2 over
-`cafe/src/`; an absolute URL inside the bundled `three` code makes no request.
+`3d-cafe/src/`; an absolute URL inside the bundled `three` code makes no request.
 
 ## 4. Serve the artifact and open it
 
 ```bash
-python3 -m http.server 8080 --directory cafe/dist
+python3 -m http.server 8080 --directory 3d-cafe/dist
 ```
 
 Open `http://localhost:8080/`. Expected: the trailer, the ground, the sky, the service window, and
 the counter interior behind it, with the control hint visible (US1 scenario 1).
 
 Then check the subpath case, which is what FR-002 is for. Stop the server, run
-`python3 -m http.server 8080 --directory cafe` from the repository root, and open
+`python3 -m http.server 8080 --directory 3d-cafe` from the repository root, and open
 `http://localhost:8080/dist/`. Expected: identical, with no 404 in the network tab.
 
 Then resize the window to 320 px wide and back. Expected: the canvas refills, the view does not
@@ -162,17 +162,17 @@ though frames are dropped (spec Edge Cases).
 
 ## 10. Check a broken configuration hides the link
 
-In `cafe/dist/config.js`, set `shopUrl` to `""`, then reload. Expected: the fallback is shown, the canvas stays hidden, and no shop link is offered (FR-024).
+In `3d-cafe/dist/config.js`, set `shopUrl` to `""`, then reload. Expected: the fallback is shown, the canvas stays hidden, and no shop link is offered (FR-024).
 Repeat with `"localhost:8000"` (not absolute) and `"ftp://example.com"`. Then rebuild
 (`npm run build`) to restore the committed default.
 
 ## 11. Check the deploy rewrite
 
-Read `shopUrl` from the deployed `cafe/dist/config.js` and compare it to the
+Read `shopUrl` from the deployed `3d-cafe/dist/config.js` and compare it to the
 environment's shop address (`SHOP_URL`). If it still holds `http://localhost:8000/`,
 record a failed deploy rewrite before changing anything.
 
-In `cafe/dist/config.js`, set `shopUrl` to the real shop address (for example
+In `3d-cafe/dist/config.js`, set `shopUrl` to the real shop address (for example
 `https://shop.example.com/`), then reload. Expected: the plaque shows that address and clicking it
 lands there. Only `config.js` changed; `app.js` is the same file, which is what FR-023 means by
 one build serving every environment.
@@ -210,7 +210,7 @@ runs it, and copy the outcome into the matching task in `tasks.md`.
 ## Full check
 
 ```bash
-cd cafe && npm run build -- --enforce-budget && cd ..
+cd 3d-cafe && npm run build -- --enforce-budget && cd ..
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```

@@ -66,3 +66,22 @@ jobs:
       - run: uv run pytest
         env:
           MONGO_URI: mongodb://127.0.0.1:27017/?directConnection=true
+
+  cafe:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 3d-cafe/package-lock.json
+      - run: npm ci
+        working-directory: 3d-cafe
+      - run: npm run build -- --enforce-budget
+        working-directory: 3d-cafe
+      - run: node --check 3d-cafe/dist/app.js
+      - name: Every export carries a JSDoc block
+        working-directory: 3d-cafe
+        run: |
+          awk '/^export / && prev !~ /\*\/[[:space:]]*$/ {print FILENAME ":" FNR ": export without a JSDoc block"; bad=1} {prev=$0} END {exit bad}' src/*.js

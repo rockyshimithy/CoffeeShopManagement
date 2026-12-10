@@ -41,3 +41,7 @@ media/
 .pi/sessions/
 .pi/history/
 .pi/*.log
+
+# 3D cafe static site
+3d-cafe/node_modules/
+3d-cafe/dist/

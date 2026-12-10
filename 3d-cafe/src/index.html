@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>M5 Cafe</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="scene" hidden></canvas>
+
+    <section id="fallback">
+      <h1>M5 Cafe</h1>
+      <p>
+        A small coffee trailer in a twelve metre yard, drawn entirely by the
+        browser. Nothing is downloaded beyond this page.
+      </p>
+      <p>
+        Look around the yard, walk to the open hatch, and press the lit plaque
+        to reach the shop.
+      </p>
+      <p>Software Engineering, 3D, Cooking, Games, VR/XR</p>
+      <p><a id="fallback-shop" href="http://localhost:8000/">Visit the shop</a></p>
+    </section>
+
+    <p id="hint" hidden>
+      Walk with W A S D or the arrow keys. Click the scene to look around, then
+      move the mouse. Press Escape to release the pointer.
+    </p>
+
+    <div id="label" aria-live="polite"></div>
+
+    <div id="targets">
+      <button id="target-shop" type="button" disabled>Shop</button>
+      <button id="target-services" type="button" disabled>Services</button>
+    </div>
+
+    <dialog id="panel" aria-label="Services">
+      <ul id="panel-list"></ul>
+      <button id="panel-close" type="button">Close</button>
+    </dialog>
+
+    <script src="./config.js"></script>
+    <script src="./app.js" defer></script>
+  </body>
+</html>

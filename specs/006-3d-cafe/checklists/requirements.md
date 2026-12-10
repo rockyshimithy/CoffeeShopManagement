@@ -42,10 +42,10 @@
   by oversight.
 - Documented exceptions, recorded rather than hidden: the spec names the medium (3D rendering,
   WebGL, JavaScript, Three.js) because the feature is that medium; FR-017 names
-  `cafe/src/services.js`, FR-021 names `config.js`, and FR-031 names the three source asserts;
+  `3d-cafe/src/services.js`, FR-021 names `config.js`, and FR-031 names the three source asserts;
   SC-002 names compressed JavaScript, SC-004 names `quickstart.md`, FR-030 names the four built
   files (`index.html`, `styles.css`, `config.js`, `app.js`), and SC-006 names
-  `cafe/dist/`, `populate_shop`, `walkthrough.md`, `index.html`, `styles.css`, and `config.js`.
+  `3d-cafe/dist/`, `populate_shop`, `walkthrough.md`, `index.html`, `styles.css`, and `config.js`.
   The build tooling itself stays a plan level concern.
 - Refinement 2026-12-09, after the pass 4 analyze report: FR-005 and SC-003 define first party,
   SC-001 defines the test machine class and its recorded fields, FR-009 puts the trailer on the

@@ -11,7 +11,7 @@ visitor, it does not belong in this milestone.
 
 ## Authored constant: the Services list
 
-`cafe/src/services.js` exports one ordered array of five entries. Each entry is a plain name. No
+`3d-cafe/src/services.js` exports one ordered array of five entries. Each entry is a plain name. No
 description, no icon, no link, no id, no order field: the array position is the order.
 
 | Position | Name |
@@ -31,7 +31,7 @@ Rules:
 
 ## Authored constant: the scene configuration
 
-`cafe/src/config.js`, loaded as a classic script before the application bundle:
+`3d-cafe/src/config.js`, loaded as a classic script before the application bundle:
 
 ```javascript
 window.CAFE_CONFIG = { shopUrl: "http://localhost:8000/" };
