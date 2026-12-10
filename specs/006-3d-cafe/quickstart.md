@@ -152,7 +152,9 @@ US1 scenario 7). Press Tab: neither the "Shop" nor the "Services" proxy takes fo
 are disabled. Press Enter: nothing happens, and the console shows no error (FR-029).
 
 Fallback, JavaScript off: disable JavaScript, reload. Expected: the same text block and a working
-shop link, with no control hint visible, and no console error (FR-004, FR-010, the spec's edge case list).
+shop link, with no control hint visible, and no console error (FR-004, FR-010, the spec's edge case
+list). Press Tab: neither proxy takes focus, because both carry `disabled` in the markup. Press
+Enter: nothing happens, and the console shows no error.
 
 Slow device: set a 6x CPU throttle in devtools, reload, trigger the machine, open and close the
 panel, and activate the plaque. Expected: every interaction completes, with no console error, even

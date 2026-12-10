@@ -223,7 +223,7 @@ own controls take focus while it is open.
 
 **Rationale**: FR-011 and US3 scenario 4. Real buttons are tabbable, announce their role and
 label, and activate on Enter and Space without key sniffing. They also survive a browser without
-WebGL, because the container stays off-screen and both proxies are disabled on every fallback path.
+WebGL, because the container stays off-screen and both proxies stay `disabled` until the first successful frame.
 
 **Alternatives considered**: `tabindex` on the canvas with arrow key cycling (no role, no label,
 no activation semantics); invisible focusable divs with `role="button"` (the platform button gives

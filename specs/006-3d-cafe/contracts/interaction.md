@@ -50,15 +50,16 @@ on them. Names are fixed.
 | `#panel` | `<dialog aria-label="Services">` | Opened by `showModal()`, closed by `close()` |
 | `#panel-close` | `<button>` | Calls `close()` |
 | `#panel-list` | `<ul>` | Exactly five `<li>` elements, in the order recorded in `data-model.md` |
-| `#targets` | `<div>` | Container for the keyboard proxies; visible only while it holds focus and the scene is running, and both proxies are disabled on every fallback path, so Tab never reaches them while the fallback is shown |
-| `#target-shop` | `<button>` | Accessible name "Shop", activates the plaque action |
-| `#target-services` | `<button>` | Accessible name "Services", activates the board action |
+| `#targets` | `<div>` | Container for the keyboard proxies; visible only while it holds focus and the scene is running. Both proxies carry `disabled` in the markup and are enabled only after the first successful frame, so on every fallback path, including JavaScript being unavailable, Tab never reaches them |
+| `#target-shop` | `<button>` | Accessible name "Shop", activates the plaque action; `disabled` in the markup until the first successful frame |
+| `#target-services` | `<button>` | Accessible name "Services", activates the board action; `disabled` in the markup until the first successful frame |
 
 The canvas has no `tabindex`. Focus reaches the proxies only. `#targets` is hidden with
 off-screen positioning or clipping (for example `position: fixed; left: -10000px`) and revealed
 with a visible focus ring while it contains focus. `display: none`, `visibility: hidden`, and the
 `hidden` attribute are forbidden on `#targets` or its buttons, because each removes both proxies
-from the tab order and breaks FR-011.
+from the tab order and breaks FR-011. `disabled` on the two buttons is the one allowed removal from
+the tab order. The markup sets it, and the first successful frame removes it.
 
 ## 3. Configuration contract
 
