@@ -50,7 +50,7 @@ on them. Names are fixed.
 | `#panel` | `<dialog aria-label="Services">` | Opened by `showModal()`, closed by `close()` |
 | `#panel-close` | `<button>` | Calls `close()` |
 | `#panel-list` | `<ul>` | Exactly five `<li>` elements, in the order recorded in `data-model.md` |
-| `#targets` | `<div>` | Container for the keyboard proxies; visible only while it holds focus and the scene is running |
+| `#targets` | `<div>` | Container for the keyboard proxies; visible only while it holds focus and the scene is running, and both proxies are disabled on every fallback path, so Tab never reaches them while the fallback is shown |
 | `#target-shop` | `<button>` | Accessible name "Shop", activates the plaque action |
 | `#target-services` | `<button>` | Accessible name "Services", activates the board action |
 
@@ -88,7 +88,7 @@ Rules:
 
 | Mode | Entered by | Look | Move | Activate | Highlight |
 |---|---|---|---|---|---|
-| Pointer | The first canvas click | Pointer lock, relative movement | `WASD` and arrow keys, 2.0 m/s | Left click | Hover on the pointer ray, plus gaze on the plaque |
+| Pointer | The first canvas click or a later mouse pointer down | Pointer lock, relative movement | `WASD` and arrow keys, 2.0 m/s | Left click | Hover on the pointer ray, plus gaze on the plaque |
 | Touch | The first `pointerdown` with `pointerType: "touch"` | One finger drag | No movement control in this milestone | Tap | No hover highlight; no hover exists in this mode (FR-015). The Plaque's gaze highlight and address label (FR-021) still run |
 | Keyboard | Tab reaches a proxy | None | `WASD` and arrow keys | Enter or Space on the focused proxy | Focus ring on the proxy |
 

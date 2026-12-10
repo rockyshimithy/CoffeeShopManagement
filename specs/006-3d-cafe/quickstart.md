@@ -148,7 +148,8 @@ anything. The end pose is the same, so there is one starting position.
 
 Fallback, WebGL off: disable hardware acceleration or WebGL in the browser, reload. Expected: the
 plain text block with two lines, the five names, and the shop link, and no canvas (FR-004,
-US1 scenario 7).
+US1 scenario 7). Press Tab: neither the "Shop" nor the "Services" proxy takes focus, because both
+are disabled. Press Enter: nothing happens, and the console shows no error (FR-029).
 
 Fallback, JavaScript off: disable JavaScript, reload. Expected: the same text block and a working
 shop link, with no control hint visible, and no console error (FR-004, FR-010, the spec's edge case list).

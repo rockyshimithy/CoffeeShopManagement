@@ -115,9 +115,11 @@ spinner (a fifth file and a state nobody asked for).
 Escape. Walk is `WASD` plus the arrow keys. Touch look is one finger drag, and an interactive
 object is activated on a tap. A tap is a pointer down and up inside 200 ms with less than 10 px
 of movement, so a drag never fires an activation. Hover labels bind only while `inputMode` is
-`POINTER`: the first touch `pointerdown` switches it to `TOUCH` and no hover label, highlight, or
-hover raycast runs, even on a hybrid device with a fine pointer, until a later mouse pointer down
-switches back. Gaze on the plaque is a camera forward raycast that runs in the same loop.
+`POINTER`: the first touch `pointerdown` switches it to `TOUCH` and no hover label, hover
+highlight, or hover raycast runs, even on a hybrid device with a fine pointer, until a later mouse
+pointer down switches back. The Plaque's gaze highlight and address label (FR-021) still run in
+`TOUCH`; that gaze feedback is not the hover feedback FR-015 suppresses. Gaze on the plaque is a
+camera forward raycast that runs in the same loop.
 
 **Rationale**: FR-007, FR-008, FR-014, FR-015. Pointer lock is the standard way to get relative
 mouse movement with no cursor, and it is what the existing Three.js examples the milestone shows
@@ -221,7 +223,7 @@ own controls take focus while it is open.
 
 **Rationale**: FR-011 and US3 scenario 4. Real buttons are tabbable, announce their role and
 label, and activate on Enter and Space without key sniffing. They also survive a browser without
-WebGL, because the container is hidden with the rest of the scene when the fallback shows.
+WebGL, because the container stays off-screen and both proxies are disabled on every fallback path.
 
 **Alternatives considered**: `tabindex` on the canvas with arrow key cycling (no role, no label,
 no activation semantics); invisible focusable divs with `role="button"` (the platform button gives
@@ -232,8 +234,10 @@ still need activation code).
 
 **Decision**: `ui.js` owns one absolutely positioned label element. `pick.js` sets its text and
 position while the pointer rests on a registered object and clears it on leave, on pointer lock
-release, on touch mode, and while the panel is open. Only secondary objects carry labels; the
-plaque uses the same label as its "look at it" feedback plus a lit state.
+release, and while the panel is open. On entering touch mode the label clears for hover purposes,
+then serves gaze feedback again, so the Plaque's address label still shows in `TOUCH` (FR-021).
+Only secondary objects carry hover labels; the plaque uses the same label as its "look at it"
+feedback plus a lit state.
 
 **Rationale**: FR-014 and FR-015. One element means one z index, one clear path, and no leak when
 the pointer leaves the canvas quickly. This follows decision 40's "secondary objects carry hover

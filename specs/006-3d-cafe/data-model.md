@@ -102,7 +102,7 @@ written to `localStorage`, `sessionStorage`, a cookie, or the URL.
 | `reducedMotion` | boolean | `matchMedia("(prefers-reduced-motion: reduce)")`, live |
 | `tabHidden` | boolean | `visibilitychange` |
 | `pointerLocked` | boolean | `pointerlockchange` |
-| `gazeTarget` | object id or null | Per frame raycast from the camera centre |
+| `gazeTarget` | object id or null | Per frame raycast from the camera centre; set in every input mode, but no gaze highlight or label is applied while `inputMode` is `KEYBOARD` |
 | `hoverTarget` | object id or null | Per frame raycast from the pointer |
 
 Lifecycle: everything starts empty, exists while the page is open, and is gone on reload. There
@@ -116,7 +116,7 @@ and the focus proxies. Adding a fourth object means adding a row here first.
 
 | Id | Object | Label text | Pointer feedback | Activation outcome |
 |---|---|---|---|---|
-| `shop-plaque` | Lit plaque at the hatch | The shop address, as text on the plaque and in the label | Gaze highlight plus label | Navigate the current tab to `config.shopUrl` |
+| `shop-plaque` | Lit plaque at the hatch | The shop address, as text on the plaque and in the label | Gaze highlight plus label, in pointer and touch modes; in `KEYBOARD` the raycast sets `gazeTarget` with no highlight or label | Navigate the current tab to `config.shopUrl` |
 | `services-board` | Board on the exterior wall | `Services` | Hover highlight plus label | Camera ease, then the panel opens |
 | `espresso-machine` | Machine behind the window | `Espresso machine` | Hover highlight plus label | One machine sequence |
 
