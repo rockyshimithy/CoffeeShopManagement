@@ -9,7 +9,9 @@ import {
 } from "three";
 import { TRAILER } from "./world.js";
 
-const FILL_HEIGHT = 0.055;
+const CUP_HEIGHT = 0.085;
+const CUP_BASE_Y = 0.0125;
+const FILL_HEIGHT = CUP_HEIGHT;
 const SEQUENCE_SECONDS = 2.2;
 const SHORT_SECONDS = 0.35;
 
@@ -35,7 +37,12 @@ export function createMachine(ctx) {
     roughness: 0.3,
     metalness: 0.8,
   });
-  const cupMaterial = new MeshStandardMaterial({ color: 0xf1ece3, roughness: 0.5 });
+  const cupMaterial = new MeshStandardMaterial({
+    color: 0xf1ece3,
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.35,
+  });
 
   const body = new Mesh(new BoxGeometry(0.44, 0.3, 0.3), bodyMaterial);
   body.position.set(0, 0.15, 0);
@@ -63,15 +70,23 @@ export function createMachine(ctx) {
   wand.rotation.z = -0.35;
   group.add(wand);
 
-  const cup = new Mesh(new CylinderGeometry(0.045, 0.038, 0.085, 20, 1, true), cupMaterial);
+  const cup = new Mesh(
+    new CylinderGeometry(0.045, 0.038, CUP_HEIGHT, 20, 1, true),
+    cupMaterial,
+  );
   cup.position.set(0, 0.055, 0.2);
   group.add(cup);
 
   const fill = new Mesh(
-    new CylinderGeometry(0.039, 0.034, FILL_HEIGHT, 20),
-    new MeshStandardMaterial({ color: 0x40251a, roughness: 0.35 }),
+    new CylinderGeometry(0.042, 0.037, FILL_HEIGHT, 20),
+    new MeshStandardMaterial({
+      color: 0x8a5a33,
+      roughness: 0.4,
+      emissive: 0x2b1a0d,
+      emissiveIntensity: 0.6,
+    }),
   );
-  fill.position.set(0, 0.02, 0.2);
+  fill.position.set(0, CUP_BASE_Y, 0.2);
   fill.scale.y = 0.001;
   fill.visible = false;
   group.add(fill);
@@ -106,7 +121,7 @@ export function createMachine(ctx) {
     button.position.z = buttonRestZ;
     fill.scale.y = 0.001;
     fill.visible = false;
-    fill.position.y = 0.02;
+    fill.position.y = CUP_BASE_Y;
     for (const puff of steam) puff.visible = false;
     steamMaterial.opacity = 0;
   }
@@ -124,7 +139,7 @@ export function createMachine(ctx) {
       button.position.z = buttonRestZ - 0.008;
       fill.visible = true;
       fill.scale.y = 1;
-      fill.position.y = 0.02;
+      fill.position.y = CUP_BASE_Y + FILL_HEIGHT / 2;
     }
   }
 
@@ -180,7 +195,7 @@ export function createMachine(ctx) {
     const fillProgress = Math.max(0, Math.min(1, (elapsed - 0.7) / 1.2));
     fill.visible = fillProgress > 0;
     fill.scale.y = Math.max(0.001, fillProgress);
-    fill.position.y = 0.02 + (FILL_HEIGHT * fillProgress) / 2;
+    fill.position.y = CUP_BASE_Y + (FILL_HEIGHT * fillProgress) / 2;
   }
 
   ctx.scene.add(group);

@@ -96,15 +96,25 @@ function readShopUrl() {
 }
 
 /**
- * Leave the static fallback in place and stop the scene.
+ * Show the plain text fallback and stop the scene, keeping the shop link that
+ * was set at load. Used when the address is valid but rendering cannot start.
  * @returns {void}
  */
-function failedStart() {
-  state.shopUrl = null;
+function showFallback() {
   state.sceneState = "BOOTING";
   hint.hidden = true;
   canvas.hidden = true;
   fallback.hidden = false;
+}
+
+/**
+ * Handle an unusable shop address (FR-024): show the fallback and remove the
+ * shop link, because it cannot point at a usable shop.
+ * @returns {void}
+ */
+function failedStart() {
+  state.shopUrl = null;
+  showFallback();
   if (fallbackShop) fallbackShop.remove();
 }
 
@@ -161,11 +171,11 @@ function boot() {
   try {
     ctx.renderer = new WebGLRenderer({ canvas, antialias: true });
   } catch {
-    failedStart();
+    showFallback();
     return;
   }
   if (!ctx.renderer.capabilities.isWebGL2) {
-    failedStart();
+    showFallback();
     return;
   }
 
@@ -198,7 +208,7 @@ function boot() {
   try {
     ctx.renderer.render(scene, camera);
   } catch {
-    failedStart();
+    showFallback();
     return;
   }
 

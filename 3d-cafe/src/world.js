@@ -181,7 +181,7 @@ function box(sx, sy, sz, cx, cy, cz, material) {
 /**
  * Build the yard, the sky, the lights, and the trailer shell.
  * @param {object} ctx The runtime context owned by main.js.
- * @returns {object} The world API with the points other modules need.
+ * @returns {void}
  */
 export function createWorld(ctx) {
   const { scene } = ctx;
@@ -273,12 +273,4 @@ export function createWorld(ctx) {
   scene.add(box(halfWidth * 2 - 0.12, 0.9, 0.05, 0, 0.9, -4.62, interiorMaterial));
   scene.add(box(0.04, height, TRAILER.depth, -halfWidth + 0.05, height / 2, -4.95, interiorMaterial));
   scene.add(box(0.04, height, TRAILER.depth, halfWidth - 0.05, height / 2, -4.95, interiorMaterial));
-
-  /**
-   * Advance the world one frame. Nothing animates yet.
-   * @returns {void}
-   */
-  function update() {}
-
-  return { update };
 }

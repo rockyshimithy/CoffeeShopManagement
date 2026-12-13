@@ -130,7 +130,7 @@ has run.
 | 7 | Desktop | With the pointer unlocked, a click on the plaque landed on the shop home page in the same tab, at `http://192.168.1.77:8000/`. The same click also serves as step 29b. Recorded preference: the reviewer would rather the shop open in a new tab; FR-021 requires the same tab, so that is a spec change request, not a defect. | Pass |
 | 7 | Touch (320 px) | A tap on the plaque loaded the shop page at `http://192.168.1.77:8000/` in the same tab. The target needed no hunting. | Pass |
 | 8 | Touch (320 px) | One finger drag turned the view; the camera never translated, and no hover label appeared anywhere. | Pass |
-| 9 | Desktop | With the pointer unlocked, resting it on the machine brightened it and the label read "Espresso machine". A click ran the sequence: the button moved and steam rose. The cup fill was not observable, because the fill sits inside an opaque open-ended cup, 22 mm below the rim at a 15 degree view angle; recorded as a finding for converge. A second click while playing restarted nothing, and a later click played it again. Hover is unavailable while the pointer is locked, which is a design consequence of pointer lock and is recorded as a usability note. | **No, cup fill not observable** |
+| 9 | Desktop | With the pointer unlocked, resting it on the machine brightened it and the label read "Espresso machine". A click ran the sequence: the button moved, steam rose, the cup filled with brown coffee up to the rim, and the machine settled. A second click while playing restarted nothing, and a later click played it again. Hover is unavailable while the pointer is locked, which is a design consequence of pointer lock and is recorded as a usability note. | Pass |
 | 10 | Touch (320 px) | A tap on the machine played the same sequence as a desktop click, and the target needed no hunting. | Pass |
 | 11 | Desktop | Triggered the machine, switched tabs for ten seconds, and returned: the machine was idle, not frozen, with no console error. | Pass |
 | 12 | Desktop | The Services board brightened on pointer hover and the label read "Services"; the label cleared when the pointer left. | Pass |
@@ -147,22 +147,22 @@ has run.
 | 23 | Desktop | Narrowing the viewport to 320 px and widening it back to 2560 px refilled the canvas at both sizes, kept the aspect correct, and produced no horizontal scrollbar. | Pass |
 | 24 | Desktop | With GNOME's animations setting off, `matchMedia('(prefers-reduced-motion: reduce)').matches` returned true, no intro played, the camera started at the standing pose, and the machine sequence ran as a short state change. | Pass |
 | 25 | Desktop | A single W press during the intro stopped the ease at once and landed on the standing pose; pressing and holding W as the page painted walked the camera straight from that pose to the trailer clamp; the hint stayed dismissed; an untouched reload reached the same end pose. No console error. | Pass |
-| 26 | Desktop | All three invalid configurations (`""`, `localhost:8000`, `ftp://example.com`) showed the fallback block with the two lines and the five names, kept the canvas hidden, offered no shop link, and left neither proxy reachable by Tab. Restoring the committed default printed 142883 again, and `dist/app.js` stayed byte-identical across all four builds (sha256 10ee1c7e80d50bef85b9f2d437b6049b12a70d887a75a5056ac9e3034c7592a6). | Pass |
-| 27 | Desktop | With `--disable-webgl`, the fallback block appeared with the five names and no 3D scene, the hint stayed hidden, Tab reached no proxy, and Enter did nothing. The shop link was absent: the anchor paints from the markup and is then removed by `failedStart()` at `main.js:102-109`, which both the renderer constructor catch (`main.js:164`) and the `isWebGL2` gate (`main.js:168`) call. FR-004 requires that link to remain when the address is valid, so this is a finding for converge. The console carried the two expected messages caused by the disabled-WebGL flag. | **No, shop link removed** |
+| 26 | Desktop | All three invalid configurations (`""`, `localhost:8000`, `ftp://example.com`) showed the fallback block with the two lines and the five names, kept the canvas hidden, offered no shop link, and left neither proxy reachable by Tab. Restoring the committed default printed 142897 again, and `dist/app.js` stayed byte-identical across all four builds (sha256 ae70411dcec26ff4e3f7331e6781c65732763f6dfa2e3a085aeb4a01470c3e7f). | Pass |
+| 27 | Desktop | With `--disable-webgl`, the fallback block appeared with the five names and no 3D scene, the hint stayed hidden, Tab reached no proxy, and Enter did nothing. The shop link was present and showed the validated address, because a render failure now calls `showFallback()` and keeps the href set at load; only the FR-024 invalid-address path removes the anchor. The console carried the two expected messages caused by the disabled-WebGL flag. | Pass |
 | 28 | Desktop | With JavaScript disabled in DevTools, the markup fallback showed the two lines and the five names, `#fallback-shop` carried `href="http://localhost:8000/"` straight from the markup, no control hint was visible, Tab reached neither proxy, and Enter did nothing with no application error. Re-enabling JavaScript restored the scene. | Pass |
 | 28 | Touch (320 px) | With JavaScript disabled on the phone, the markup fallback showed the two lines and the five names, with no control hint. The shop link was present but pointed at the committed default `http://localhost:8000/`, which on a phone is the phone itself, so the navigation was refused. That is the R10 tradeoff. The device console was not inspected; the identical build was console clean on desktop. | Pass |
-| 29 | Desktop | Before the rewrite the deployed `config.js` held the committed default. The rewrite to `http://192.168.1.77:8000/` was applied by hand to `src/config.js` and rebuilt, and `dist/app.js` stayed byte-identical (sha256 10ee1c7e...), so one build served both addresses. The plaque showed the rewritten address. With JavaScript disabled the markup anchor kept `http://localhost:8000/`, the R10 tradeoff, and it still resolved here only because the tunnel forwards port 8000. With JavaScript enabled and WebGL disabled the anchor was absent, the same `failedStart()` defect recorded on step 27. | **No, WebGL-off anchor absent** |
+| 29 | Desktop | Before the rewrite the deployed `config.js` held the committed default. The rewrite to `http://127.0.0.1:8000/` was applied to `dist/config.js`, and `dist/app.js` stayed byte-identical (sha256 ae70411d...), so one build served both addresses. The plaque showed the rewritten address, and clicking it landed on the shop home. With WebGL disabled and JavaScript on, the fallback anchor showed `http://127.0.0.1:8000/` and clicked through. With JavaScript disabled, the markup anchor kept `http://localhost:8000/`, the R10 exception. The sandbox LAN address was not routable from the host browser, so the reachable loopback literal was used for the rewrite. | Pass |
 | 30 | Desktop | Under a 6x CPU throttle, the machine sequence completed, the panel opened and closed, and the plaque navigation landed on the shop. Frames visibly dropped and the console showed no error. | Pass |
 | 31 | Desktop | Served the parent folder with a second server on port 8090, leaving the 8080 instance running, and opened `http://localhost:8090/dist/`. The scene was identical, every request resolved under `/dist/`, and the network tab showed zero 404s. | Pass |
 | 32 | Desktop | The network tab, kept recording from the cold load through the plaque navigation with Preserve log on, showed two hosts, both first party: `localhost:8080` and `192.168.1.77:8000`. One failed request, the shop's own `/favicon.ico` 404 on the first-party shop origin, and no cancelled requests. | Pass |
 | SC-001 | Desktop | Cold load to first camera response on a 10 Mbit throttle: `loadEventEnd` 242 ms, and the camera answered input as soon as the first frame was on screen. Cites the Desktop row of the Environment section. | Pass |
-| SC-002 | Desktop | 142883 bytes combined gzipped (`app.js` 142803 + `config.js` 80), under the 256000 byte budget. | Pass |
+| SC-002 | Desktop | 142897 bytes combined gzipped (`app.js` 142817 + `config.js` 80), under the 256000 byte budget. | Pass |
 | SC-003 | Desktop | Two distinct hosts, both first party: `localhost:8080` for the scene and `192.168.1.77:8000` for the shop, so zero third-party hosts. The only failed request was the shop's own `/favicon.ico`, outside this milestone's scope. | Pass |
 | SC-004 | Desktop | The deploy check found the committed default still in the deployed `config.js` before anything was changed, which is exactly the case the check exists to expose. The rewrite to `http://192.168.1.77:8000/` then made the deployed address equal the environment's shop address, and `dist/app.js` stayed byte-identical, so one build served both. M5 ships no deploy pipeline by design (open decision 4), so this check is manual. The JavaScript-disabled anchor keeps the committed default and is the recorded exception. | Pass |
 | SC-005 | Desktop | The plaque click landed on the shop home page in the same tab, at `http://192.168.1.77:8000/`. | Pass |
 | SC-006 | n/a | Build inspection: no product name, price string, or currency symbol in the four `3d-cafe/dist/` files. Details below. | Pass |
 | SC-007 | Desktop | 5 seconds on the stopwatch from cold open to the shop page, recorded by the reviewer rather than a naive first-time visitor, so it is a lower bound. Well under the 30 second target. | Pass |
-| SC-008 | Desktop | Steps 9, 27, and 29 did not pass, because of the invisible cup fill, the removed shop link when WebGL is unavailable, and the same defect on the rewritten anchor. The desktop browser therefore does not pass steps 1 to 32. Cites the Desktop row of the Environment section. | **No, three step rows failed** |
+| SC-008 | Desktop | Steps 9, 27, and 29 all pass after the converge fixes: the cup fills and is observable, the shop link survives the WebGL-unavailable fallback, and the rewritten address appears in the fallback anchor. With every other desktop row already recorded Pass, the desktop browser passes steps 1 to 32. Cites the Desktop row of the Environment section. | Pass |
 | SC-008 | Touch (320 px) | The touch device passed every step it owns: 2, 3, 7, 8, 10, 20, 21, 22, and 28. Step 21 ran in desktop device emulation at 320 px with touch emulation, because the Pixel 7a's portrait viewport is about 412 px. Cites the Pixel 7a row of the Environment section. | Pass |
 
 ## Build inspection (SC-002, SC-006)
@@ -177,8 +177,8 @@ grep -nE "[£$€]" 3d-cafe/dist/index.html 3d-cafe/dist/styles.css 3d-cafe/dist
 node --check 3d-cafe/dist/app.js
 ```
 
-Observed: the build reports `app.js` raw 561026, gzipped 142803; `config.js` raw 60, gzipped 80;
-combined gzipped 142883 bytes of 256000 allowed, exit 0. Both greps print nothing: no demo product
+Observed: the build reports `app.js` raw 561051, gzipped 142817; `config.js` raw 60, gzipped 80;
+combined gzipped 142897 bytes of 256000 allowed, exit 0. Both greps print nothing: no demo product
 name, no price string, and no currency symbol appears in any of the four built files. `node --check`
 reports no syntax error.
 
@@ -194,19 +194,18 @@ reports no syntax error.
 
 ## Findings
 
-Recorded from the run. Both are code defects for `/speckit.converge`. Nothing here was fixed
-during the walkthrough, so the rows above stay honest about what was observed.
+Recorded from the walkthrough. Both defects were fixed in the converge pass and re-run in T042, so
+the rows above now record the passing observation.
 
-1. **The shop link disappears when WebGL is unavailable.** `failedStart()` at
-   `3d-cafe/src/main.js:102-109` removes `#fallback-shop`, and both paths that reach it for a
-   rendering failure use it: the renderer constructor catch at `main.js:164` and the `isWebGL2` gate
-   at `main.js:168`. FR-004 requires the fallback to offer the shop link whenever the address is
-   valid, and FR-021 requires the rewritten address to appear there with JavaScript on and WebGL
-   off. Fails steps 27 and 29, and SC-008 Desktop.
-2. **The cup fill is not observable.** In `3d-cafe/src/machine.js` the fill is a cylinder inside an
-   open-ended cup whose wall is opaque. Its top rises to 0.075 while the rim sits at 0.0975, so at
-   the fixed 1.65 m eye height and a 15 degree view angle the near rim hides everything deeper than
-   about 11 mm. FR-012 requires that the cup fills. Fails step 9.
+1. **Resolved: the shop link disappears when WebGL is unavailable.** `failedStart()` removed
+   `#fallback-shop` on the renderer constructor catch and the `isWebGL2` gate as well as on the
+   FR-024 invalid-address path. T040 split the paths: `showFallback()` keeps the validated href for
+   a render failure, and `failedStart()` removes the anchor only when `readShopUrl()` returns null.
+   Steps 27 and 29, and SC-008 Desktop, now pass.
+2. **Resolved: the cup fill is not observable.** In `3d-cafe/src/machine.js` the fill was a cylinder
+   inside an opaque open-ended cup, topping out at 0.075 under a rim at 0.0975. T041 made the cup
+   translucent and raised the fill to the rim, so the brown coffee is visible from the standing eye
+   height. Step 9 now passes.
 
 ### Design notes, not defects
 

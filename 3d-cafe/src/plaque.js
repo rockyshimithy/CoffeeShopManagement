@@ -1,5 +1,4 @@
 import { BoxGeometry, CanvasTexture, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from "three";
-import { TRAILER } from "./world.js";
 
 const PLAQUE_WIDTH = 0.34;
 const PLAQUE_HEIGHT = 0.16;
@@ -117,7 +116,6 @@ export function createPlaque(ctx) {
   return {
     activate,
     dispose,
-    isAtHatch: () => plaque.position.y >= TRAILER.hatchSill,
     object: plaque,
     setHighlight,
   };
