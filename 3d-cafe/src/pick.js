@@ -199,7 +199,9 @@ export function createPicker(ctx, canvas) {
     const travel = Math.hypot(event.clientX - down.x, event.clientY - down.y);
     const held = performance.now() - down.t;
     const locked = down.locked;
+    const touch = down.touch;
     down = null;
+    if (!touch && event.button !== 0) return;
     if (travel >= TAP_TRAVEL_PX || held >= TAP_MS) return;
     activateAt(event.clientX, event.clientY, locked);
   });
@@ -208,8 +210,8 @@ export function createPicker(ctx, canvas) {
     down = null;
   });
 
-  ctx.controls.onLockChange((locked) => {
-    if (locked) ctx.ui.clearLabel();
+  ctx.controls.onLockChange(() => {
+    ctx.ui.clearLabel();
   });
 
   return { update };

@@ -46,7 +46,7 @@ export function createUi(ctx) {
    * @returns {void}
    */
   function activate(id) {
-    if (panel.open) return;
+    if (panel.open || ctx.isInputBlocked()) return;
     const handler = actions.get(id);
     if (handler) handler();
   }

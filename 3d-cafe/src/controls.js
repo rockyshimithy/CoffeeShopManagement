@@ -265,7 +265,6 @@ export function createControls(ctx, canvas) {
 
   document.addEventListener("pointerlockchange", () => {
     ctx.state.pointerLocked = document.pointerLockElement === canvas;
-    if (!ctx.state.pointerLocked) ctx.state.inputMode = "POINTER";
     for (const handler of lookCallbacks) handler(ctx.state.pointerLocked);
   });
 
