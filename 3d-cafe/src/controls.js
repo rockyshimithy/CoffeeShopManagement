@@ -231,7 +231,9 @@ export function createControls(ctx, canvas) {
       }
       return;
     }
-    if (ctx.state.inputMode !== "POINTER") ctx.state.inputMode = "POINTER";
+    if (event.pointerType === "mouse" && ctx.state.inputMode !== "POINTER") {
+      ctx.state.inputMode = "POINTER";
+    }
     if (!ctx.isInputBlocked() && !ctx.state.pointerLocked && canvas.requestPointerLock) {
       const request = canvas.requestPointerLock();
       if (request && typeof request.catch === "function") request.catch(() => {});

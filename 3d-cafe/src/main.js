@@ -127,7 +127,7 @@ function placeAtStanding() {
 }
 
 /**
- * Cancel the intro ease and honour the input that cancelled it.
+ * Cancel the intro ease, honour the input that cancelled it, and dismiss the hint.
  * @returns {void}
  */
 function cancelIntro() {
@@ -135,6 +135,7 @@ function cancelIntro() {
   intro.active = false;
   placeAtStanding();
   state.sceneState = "FREE";
+  ctx.ui.dismissHint();
 }
 
 motionQuery.addEventListener("change", (event) => {
