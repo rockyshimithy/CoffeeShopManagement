@@ -158,8 +158,16 @@ requires, record the measurements, and leave the tree ready for the reviewer.
 raw 561091 and gzipped 142846, `config.js` gzipped 80, so the combined gzipped size is 142926 of
 256000; `node --check 3d-cafe/dist/app.js` and the `awk` JSDoc check are clean; `uv run pytest`
 passes 387 tests; `uv run ruff check .` and `uv run ruff format --check .` are clean. The build grew
-from 142897 to 142926, which is reflected in `walkthrough.md` SC-002, its step 26 row, and its build
-inspection line.
+from 142897 to 142926, which was reflected in `walkthrough.md` SC-002, its step 26 row, and its
+build inspection line until the Phase 11 rebuild below replaced those numbers.
+
+**Final gate after Phase 11 (T050)**: `cd 3d-cafe && npm run build -- --enforce-budget` reports
+`app.js` raw 561077 and gzipped 142844, `config.js` raw 60 and gzipped 80, so the combined gzipped
+size is 142924 of 256000, exit 0. `node --check 3d-cafe/dist/app.js`, the `awk` JSDoc check,
+`uv run pytest` (387 passed), `uv run ruff check .`, and `uv run ruff format --check .` are clean. The
+bundle now carries the T048, T049, and T051 changes, and its sha256 is
+`1d9bc5e8c0d555aeb69add12c40ba9c30553f0a0a02a5b410223184fabe8f426`, which is the hash and the size
+that `walkthrough.md` SC-002, its step 26 row, and its build inspection line now cite.
 
 ## Dependencies
 
@@ -211,5 +219,5 @@ model. Nothing in Phase 1 to Phase 7 may be implemented before that report is cl
 
 ## Phase 11: Convergence
 
-- [ ] T050 Rebuild `3d-cafe/dist/app.js` from the current `3d-cafe/src/` so the deploy artifact carries the T048 and T049 fixes, then verify with `cd 3d-cafe && npm run build -- --enforce-budget`, `node --check 3d-cafe/dist/app.js`, a hash or string check on the built bundle, and `uv run pytest`, and reconcile the SC-002 number and the final gate note with the rebuilt output; record the observed result here (FR-015, FR-033, FR-030, SC-002, T048, T049) per FR-015, FR-033, FR-030, SC-002, T048, T049 (partial).
-- [ ] T051 Review and justify or remove the unused `centre` Vector2 at `3d-cafe/src/pick.js:15`, which no spec, plan, or task calls for, then confirm the JSDoc awk check, `npm run build -- --enforce-budget`, and `uv run pytest` stay green and record the decision here (Constitution II) per Constitution II (unrequested).
+- [X] T050 Rebuild `3d-cafe/dist/app.js` from the current `3d-cafe/src/` so the deploy artifact carries the T048 and T049 fixes, then verify with `cd 3d-cafe && npm run build -- --enforce-budget`, `node --check 3d-cafe/dist/app.js`, a hash or string check on the built bundle, and `uv run pytest`, and reconcile the SC-002 number and the final gate note with the rebuilt output; record the observed result here (FR-015, FR-033, FR-030, SC-002, T048, T049) per FR-015, FR-033, FR-030, SC-002, T048, T049 (partial). **Result**: rebuilt from `3d-cafe/src/` after the T051 removal, because the previous `dist/app.js` carried neither fix: it held no `cancelIntro` listener triple and no `pointerType === "mouse"` test, while `src/main.js` and `src/controls.js` both did. The new build reports `app.js` raw 561077 and gzipped 142844, `config.js` raw 60 and gzipped 80, and combined gzipped 142924 of 256000, exit 0. Four checks prove the fixes are in the artifact: `pointerType==="mouse"&&i.state.inputMode!=="POINTER"` appears in the `pointerdown` handler, so T048 is present; `window.addEventListener("keydown",el),Xi.addEventListener("pointerdown",el),document.addEventListener("focusin",el)` binds one listener with no key filter, so T049 is present; `grep -c '\bcentre\b'` prints 0, so T051 is present; and `cancelIntro` itself does not appear by name because the minifier renames it, which is why the listener triple above is the string check instead of an identifier match. `node --check 3d-cafe/dist/app.js` is clean, and the bundle sha256 is `1d9bc5e8c0d555aeb69add12c40ba9c30553f0a0a02a5b410223184fabe8f426`. `uv run pytest` passes 387 tests, and `uv run ruff check .` and `uv run ruff format --check .` are clean. SC-002, the step 26 row, and the build inspection line in `walkthrough.md` now cite 142924 and the new hash, and the Phase 11 gate note above records the same numbers. Because `dist/` is gitignored, the rebuild overwrote four untracked files with no `.BKP.` copies, on the Kyaor's explicit instruction; they are generated artifacts, reproducible with the one build command.
+- [X] T051 Review and justify or remove the unused `centre` Vector2 at `3d-cafe/src/pick.js:15`, which no spec, plan, or task calls for, then confirm the JSDoc awk check, `npm run build -- --enforce-budget`, and `uv run pytest` stay green and record the decision here (Constitution II) per Constitution II (unrequested). **Result**: removed as unrequested code under Constitution II. The declaration sat on line 14 (`const centre = new Vector2(0, 0);`), not line 15 as this task states; line 15 is `const pointer`, which is used. Nothing read `centre`, because `cast()` builds its own `new Vector2(x, y)` for each call. `Vector2` stays imported, since `pointer` and `cast()` still use it. The JSDoc awk check, `npm run build -- --enforce-budget` (142924 of 256000 after the removal), and `uv run pytest` (387 passed) are green, and `grep -c '\bcentre\b' 3d-cafe/dist/app.js` prints 0.

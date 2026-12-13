@@ -12,7 +12,6 @@ const TAP_MS = 200;
  */
 export function createPicker(ctx, canvas) {
   const raycaster = new Raycaster();
-  const centre = new Vector2(0, 0);
   const pointer = new Vector2();
   const projected = new Vector3();
 
