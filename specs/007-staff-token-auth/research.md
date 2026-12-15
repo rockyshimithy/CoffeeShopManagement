@@ -71,7 +71,7 @@ values. Sign out revokes the refresh family only; an already issued access token
 until its short lifetime ends, as decision 41 says. Password change and deactivation bump
 `token_version` and revoke every family.
 
-**Rationale**: this satisfies FR-007, FR-007A, FR-007C, and FR-010 to FR-015 without a server side
+**Rationale**: this satisfies FR-007, FR-007A, and FR-010 to FR-015 without a server side
 access token collection. The stored version is one integer field and closes the one case the
 short lifetime alone cannot: a password change must cut off other devices immediately. Signing
 out is intended to end renewal, not to recall a token the server does not store.
@@ -115,7 +115,7 @@ likewise bumps the version and revokes families.
 cannot leave a changed password with live tokens. Keeping the side effects in the owning
 context avoids duplicating them in two views and keeps the domain boundary intact.
 Deactivation revocation is the same security event: the account is no longer usable and old
-tokens should not revive if it is reactivated (FR-007C).
+tokens should not revive if it is reactivated (FR-007A).
 
 **Alternatives considered**: handling revocation in each view (duplicate logic and easy
 omissions); overriding `User.save` (would also fire on unrelated saves and make bulk updates

@@ -68,7 +68,7 @@ never allow credentials. Default cache for throttling is Django's per-process me
 which fits one service process and is recorded as a limitation in R7.
 
 **Scale/Scope**: a small staff user set, one JSON API service, three auth routes plus existing
-profile and account routes, one migration, two new columns worth of token state, and no new
+profile and account routes, one migration, two new collections of token state, and no new
 delivery mechanism.
 
 ## Constitution Check

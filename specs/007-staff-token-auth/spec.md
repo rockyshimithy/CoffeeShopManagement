@@ -1,6 +1,6 @@
 # Feature Specification: M7 Split Frontend Auth: Bearer Tokens and CORS
 
-**Feature Branch**: `007-staff-token-auth`
+**Branch**: `007-staff-token-auth` (feature directory convention, not the git branch)
 
 **Created**: 2026-12-15
 
@@ -35,7 +35,7 @@ A staff member enters their email and password and receives an access token for 
 4. **Given** a wrong password or an unknown email, **When** sign in is attempted, **Then** the refusal message is identical in both cases.
 5. **Given** a deactivated account holding an access token that has not expired, **When** it calls any protected endpoint, **Then** the request is refused on that next request.
 6. **Given** a role or store assignment change on a signed-in account, **When** its next request arrives with a valid access token, **Then** the new role and stores decide the result.
-7. **Given** any request, **When** tokens are issued, sent, or refused, **Then** no token appears in a URL, query string, server log, or error body; tokens appear only in sign-in, renewal, and self-service password change responses and in the `Authorization` request header.
+7. **Given** any request, **When** tokens are issued, sent, or refused, **Then** no token appears in a URL, query string, server log, or error body; tokens appear only in sign-in, renewal, and self-service password change responses, in the `refresh_token` field of renewal and sign out request bodies, and in the `Authorization` request header.
 8. **Given** a client IP exceeds the configured sign-in attempt limit, **When** it sends another sign in request, **Then** the request is refused as throttled and no token or account data is returned.
 9. **Given** an account that was deactivated and then reactivated, **When** it presents an access token or refresh token issued before the deactivation, **Then** both are refused, because deactivation revoked the families and invalidated the old tokens.
 
@@ -54,7 +54,7 @@ Before the short access token expires, the frontend presents the refresh token a
 1. **Given** a valid refresh token, **When** renewal is requested, **Then** a new access token and a new refresh token are returned, and the presented refresh token can no longer be used.
 2. **Given** a spent refresh token, **When** it is presented again, **Then** the request is refused as unauthenticated and the whole token family from that sign in is revoked, including the newest refresh token.
 3. **Given** a refresh token at or beyond the configured absolute lifetime, **When** renewal is requested, **Then** it is refused as unauthenticated and no token is issued, even if the token was never spent.
-4. **Given** a renewal before the absolute lifetime, **When** it succeeds, **Then** the absolute lifetime does not move: the new refresh token still expires at the original sign-in deadline.
+4. **Given** a renewal before the absolute lifetime, **When** it succeeds, **Then** the absolute lifetime does not move: the new refresh token still expires at the family's original deadline.
 5. **Given** a deactivated account, **When** renewal is presented, **Then** it is refused and no token is issued.
 6. **Given** two renewal requests present the same valid refresh token at the same time, **When** both complete, **Then** the second use counts as reuse and revokes the whole family, including the token pair issued to the first request.
 7. **Given** a client IP exceeds the configured renewal attempt limit, **When** it sends another renewal request, **Then** the request is refused as throttled and no token is issued.
@@ -147,18 +147,17 @@ A platform admin opens Django admin and signs in with a session cookie as before
 - **FR-005**: A protected request with no token, a malformed or invalid token, or an expired access token MUST be refused as unauthenticated, with no data returned.
 - **FR-006**: Session cookie authentication MUST NOT authenticate any JSON API endpoint (Django admin keeps sessions, see FR-024).
 - **FR-007**: A request authenticated by an access token MUST resolve the actor's current role, store assignments, and active state on every request. A deactivation, role change, or store change MUST apply to the next request with an existing token.
-- **FR-007A**: A password change MUST revoke every refresh token family for the account and MUST invalidate every access token issued before the change on its next request, so other devices are cut off immediately.
+- **FR-007A**: A credential change, meaning a password change or a deactivation, MUST revoke every refresh token family for the account and MUST invalidate every access token issued before it on its next request, so other devices are cut off immediately; a later reactivation MUST NOT restore earlier credentials.
 - **FR-007B**: When an account changes its own password, the change response MUST return a fresh access token and refresh token pair so the caller stays signed in, starting a new token family. When an admin changes the password of another account, no token pair MUST be returned for that account, and the target must sign in again.
-- **FR-007C**: Deactivating an account MUST revoke every refresh token family for that account and MUST invalidate every access token issued before the deactivation, so a later reactivation MUST NOT restore earlier credentials.
 - **FR-008**: Every existing role rule, store-scoped filter, and forbidden response MUST hold unchanged under bearer authentication, including catalog reads and store-owned records.
-- **FR-009**: Tokens MUST travel only in sign-in, renewal, and self-service password change response bodies and the `Authorization` request header. A token MUST NOT appear in a URL, query string, server log, or error response body.
+- **FR-009**: Tokens MUST travel only in sign-in, renewal, and self-service password change response bodies, in the `refresh_token` field of renewal and sign out request bodies, and in the `Authorization` request header. A token MUST NOT appear in a URL, query string, server log, or error response body.
 
 **Token lifetimes and renewal**
 
 - **FR-010**: An access token MUST expire at a configured short lifetime. A request at or after that deadline MUST be refused. The default lifetime is 15 minutes.
 - **FR-011**: A refresh token MUST be accepted once for renewal. A successful renewal MUST return a new access token and a new refresh token, and the presented refresh token MUST become unusable.
 - **FR-012**: Reuse of an already spent refresh token MUST be refused as unauthenticated and MUST revoke the whole token family from that sign in, including the newest refresh token.
-- **FR-013**: A token family MUST carry an absolute lifetime set at sign in, with a default of 30 days. Renewal MUST NOT extend that absolute lifetime, and renewal at or after that deadline MUST be refused.
+- **FR-013**: A token family MUST carry an absolute lifetime set when the family is created, with a default of 30 days; a family created by a self-service password change gets its own fresh 30 day deadline. Renewal MUST NOT extend that family's absolute lifetime, and renewal at or after that deadline MUST be refused.
 - **FR-014**: Two simultaneous renewal requests with the same valid refresh token MUST be treated as reuse: the whole token family MUST be revoked, including any pair issued to the first request, so no pair from the race remains usable.
 - **FR-015**: Sign out with a valid refresh token MUST revoke that token and its whole token family, so no later renewal can succeed.
 - **FR-016**: A failed renewal MUST NOT reveal whether the token was unknown, spent, revoked, expired, or belonged to a deactivated account.
