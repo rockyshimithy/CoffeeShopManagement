@@ -26,7 +26,8 @@ Indexes:
 
 ### State changes
 
-A family starts active on sign in. It becomes revoked when logout is presented with any token
+A family starts active on its credential event: a sign in or a self-service password change.
+It becomes revoked when logout is presented with any token
 in the family, when reuse of a spent token is detected, when the account password changes, or
 when the account is deactivated. Time passing beyond `expires_at` also makes it expired even
 without a `revoked_at` write. An expired or revoked family refuses all renewal and all token
@@ -86,7 +87,7 @@ Existing users receive the default value through the migration. No backfill is n
 | Password change bumps `token_version` and revokes all families | `identity.services` account and profile update paths | Old access and refresh tokens refused on next use |
 | Deactivation bumps `token_version` and revokes all families | `identity.services` account update path | Old access and refresh tokens refused after reactivation |
 | Password change only issued by self returns a pair | `identity.services` | Pair returned; admin target change returns no pair |
-| Expired families are deleted for the user on sign in | `identity.services.issue_token_pair` | Bounded per-user storage (R11) |
+| Expired families are deleted for the user on token pair issuance (sign in or self-service password change) | `identity.services.issue_token_pair` | Bounded per-user storage (R11) |
 
 ## Derived reads, not storage
 

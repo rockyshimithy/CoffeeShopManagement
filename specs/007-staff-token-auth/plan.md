@@ -88,7 +88,7 @@ delivery mechanism.
 | I4 stock is never read then saved | PASS | No stock write path is changed. |
 | Data layer, engine version match | PASS | No dependency change. New models use `ObjectIdAutoField` and one identity migration. |
 | Data layer, ObjectId handling | PASS | User and family references use ObjectId fields and existing lookup helpers. |
-| Data layer, query rules | PASS | Token lookup uses the unique `token_hash` index. No new list endpoint exists. Expired family cleanup is a bounded per-user delete on sign in. |
+| Data layer, query rules | PASS | Token lookup uses the unique `token_hash` index. No new list endpoint exists. Expired family cleanup is a bounded per-user delete on token pair issuance (sign in or self-service password change). |
 | Scheduled endpoint is cached | N/A | The schedule cache is unchanged. |
 | Complexity justification | PASS | The two token collections and the exact-origin CORS subclass are justified in Complexity Tracking and `research.md`. |
 

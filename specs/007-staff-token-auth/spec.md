@@ -150,7 +150,7 @@ A platform admin opens Django admin and signs in with a session cookie as before
 - **FR-007A**: A credential change, meaning a password change or a deactivation, MUST revoke every refresh token family for the account and MUST invalidate every access token issued before it on its next request, so other devices are cut off immediately; a later reactivation MUST NOT restore earlier credentials.
 - **FR-007B**: When an account changes its own password, the change response MUST return a fresh access token and refresh token pair so the caller stays signed in, starting a new token family. When an admin changes the password of another account, no token pair MUST be returned for that account, and the target must sign in again.
 - **FR-008**: Every existing role rule, store-scoped filter, and forbidden response MUST hold unchanged under bearer authentication, including catalog reads and store-owned records.
-- **FR-009**: Tokens MUST travel only in sign-in, renewal, and self-service password change response bodies, in the `refresh_token` field of renewal and sign out request bodies, and in the `Authorization` request header. A token MUST NOT appear in a URL, query string, server log, or error response body.
+- **FR-009**: Tokens MUST travel only in sign-in, renewal, and self-service password change response bodies, in the `refresh_token` field of renewal and sign out request bodies, and in the `Authorization` request header. A "self-service password change" here covers both the profile route and the self-targeted account route, where the actor changes their own password. A token MUST NOT appear in a URL, query string, server log, or error response body.
 
 **Token lifetimes and renewal**
 

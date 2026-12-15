@@ -78,7 +78,8 @@ Success 200:
 ```
 
 The presented refresh token is spent. The new refresh token has the same absolute family
-deadline as the original sign in. A second use of a spent token revokes the entire family,
+deadline as the credential event that created the family: the original sign in or the
+self-service password change. A second use of a spent token revokes the entire family,
 including any pair issued to the first request, and answers 401. Two simultaneous renewals
 with the same token: the second is treated as reuse and revokes the family. Missing
 `refresh_token` is 400. This route is rate limited per client IP.

@@ -22,12 +22,13 @@ needed claim richness); opaque access tokens stored in Mongo (an extra collectio
 every issuance, and cleanup, while the user read already happens); keeping Django sessions
 (contradicts decision 41 and FR-006).
 
-## R2. One family document per sign in and one document per refresh token
+## R2. One family document per credential event and one document per refresh token
 
 **Decision**: `TokenFamily` stores the user, creation time, fixed 30 day `expires_at`, and
 revocation timestamp. `RefreshToken` stores the hashed token, its family, creation time, and
-`spent_at`. A new sign in creates a new family; every renewal creates a new refresh token in
-the same family and marks the old one spent.
+`spent_at`. A new credential event (sign in or self-service password change) creates a new
+family; every renewal creates a new refresh token in the same family and marks the old one
+spent.
 
 **Rationale**: the family owns the absolute deadline and revocation, so revoking a family is
 one document update and every descendant token fails. Separate token records give a unique
@@ -187,8 +188,9 @@ across many test files).
 
 **Decision**: add `TOKEN_ACCESS_LIFETIME_SECONDS` (default `900`, 15 minutes) and
 `TOKEN_REFRESH_LIFETIME_SECONDS` (default `2592000`, 30 days) to `core/settings.py`, read from
-the environment. The family stores the absolute expiry at sign in; rotation copies the same
-family deadline into the replacement and never extends it. There is no idle lifetime. Tests age an access token by monkeypatching
+the environment. The family stores the absolute expiry when its credential event creates it
+(sign in or self-service password change); rotation copies the same family deadline into the
+replacement and never extends it. There is no idle lifetime. Tests age an access token by monkeypatching
 `django.core.signing.time.time`, with no production time seam, and test refresh expiry by
 directly creating a family or token record at its deadline, without sleeping.
 
@@ -202,13 +204,13 @@ from the family deadline (two sources of truth).
 
 ## R11. Expired families are cleaned up lazily, not by a background job
 
-**Decision**: on a successful sign in, before creating a new family, delete that user's
-families whose `expires_at` is in the past; the foreign key cascade removes their refresh
-tokens. No scheduled job or TTL index is added in this slice. Revoked families remain until
+**Decision**: when a credential event issues a new family (sign in or self-service password
+change), before creating it, delete that user's families whose `expires_at` is in the past;
+the foreign key cascade removes their refresh tokens. No scheduled job or TTL index is added in this slice. Revoked families remain until
 their expiry and are removed by the same lazy cleanup.
 
-**Rationale**: the demo has a small staff set, and every active user signs in again on the
-auth routes, so per-user token storage stays bounded without a new process or migration
+**Rationale**: the demo has a small staff set, and every active user creates a fresh family on
+the auth routes, so per-user token storage stays bounded without a new process or migration
 feature. This is a recorded limitation for dormant accounts, not a hidden cleanup claim.
 
 **Alternatives considered**: a cron or management command (new operational surface outside
