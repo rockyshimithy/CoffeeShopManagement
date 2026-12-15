@@ -31,6 +31,11 @@ added. `django-cors-headers` and DRF throttling already exist in the environment
 
 The technical decisions are numbered R1 to R11 in [research.md](./research.md).
 
+**Terminology**: plan prose uses the spec words "sign in", "sign out", and "renewal".
+Class, setting, route, and field identifiers keep their code spelling, including `LoginView`,
+`LogoutView`, `AUTH_LOGIN_THROTTLE_RATE`, `/api/auth/login/`, `/api/auth/refresh/`, and
+`refresh_token`.
+
 ## Technical Context
 
 **Language/Version**: Python 3.12 or newer

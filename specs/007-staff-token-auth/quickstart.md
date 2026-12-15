@@ -65,9 +65,13 @@ newest `$REFRESH2` also answers 401 because reuse revoked the whole family.
 
 ## 5. Sign out revokes renewal
 
-Sign in again to get a fresh pair, then:
+Sign in again to get a fresh pair and keep its refresh token:
 
 ```bash
+LOGIN_NEW=$(curl -sS -X POST http://127.0.0.1:8000/api/auth/login/ \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"owner@example.com","password":"change-me-now"}')
+REFRESH_NEW=$(printf '%s' "$LOGIN_NEW" | python3 -c 'import json,sys; print(json.load(sys.stdin)["refresh_token"])')
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/api/auth/logout/ \
   -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$REFRESH_NEW\"}"
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/api/auth/refresh/ \
