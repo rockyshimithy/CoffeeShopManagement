@@ -57,7 +57,7 @@
 
 - [x] CHK031 Are boundary cases addressed for token expiry at the exact lifetime, reuse of a spent token, and expired families? [Coverage, Spec §Edge Cases]
 - [x] CHK032 Are edge cases defined for malformed or altered tokens without revealing which part failed? [Coverage, Spec §Edge Cases, §FR-005, §FR-016]
-- [x] CHK033 Is behavior defined when no origin allowlist is configured outside development? [Coverage, Spec §Edge Cases]
+- [x] CHK033 Is behavior defined when no origin allowlist is configured? [Coverage, Spec §Edge Cases]
 - [x] CHK034 Is the trailing slash or path allowlist case defined for both configuration and request origin matching? [Coverage, Spec §Edge Cases, §FR-023]
 - [x] CHK035 Are edge cases defined for role, store, and active-state changes arriving with an existing token? [Coverage, Spec §Edge Cases, §FR-007]
 

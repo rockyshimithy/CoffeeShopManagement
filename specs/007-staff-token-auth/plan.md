@@ -11,7 +11,7 @@ before or after this phase.
 ## Summary
 
 This is the backend auth slice of the management frontend milestone. It adds bearer
-authentication to the JSON API, rotating refresh tokens with reuse detection, logout and
+authentication to the JSON API, rotating refresh tokens with reuse detection, sign out and
 password change revocation, per-client-IP throttling on sign in and renewal, and an explicit
 CORS origin allowlist.
 

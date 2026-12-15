@@ -82,7 +82,7 @@ constants, and the throttle classes. No story can run before these exist.
 
 ## Phase 4: User Story 2 - A signed-in person renews without signing in again (Priority: P2)
 
-**Goal**: refresh rotates a single-use token, reuse revokes the whole family, the 30-day absolute deadline is enforced at or after the boundary, and renewal is throttled.
+**Goal**: renewal rotates a single-use token, reuse revokes the whole family, the 30-day absolute deadline is enforced at or after the boundary, and renewal is throttled.
 
 **Independent Test**: Sign in, renew once, confirm a new pair and that the old refresh token is refused. Present the newest token and confirm it is refused because the family was revoked. Create an expired family and confirm renewal is refused. Race two renewals with a `Barrier` and confirm the family is revoked with no usable pair.
 
@@ -137,7 +137,7 @@ constants, and the throttle classes. No story can run before these exist.
 
 ## Phase 7: User Story 5 - Django admin keeps its own session sign in (Priority: P3)
 
-**Goal**: Django admin session login still works, its cookie is refused by the JSON API, and public shop routes remain anonymous.
+**Goal**: Django admin session sign in still works, its cookie is refused by the JSON API, and public shop routes remain anonymous.
 
 **Independent Test**: Sign in to Django admin through its form and open a model page. Send the resulting session cookie to `/api/auth/me/` with no bearer token and confirm 401. Call `GET /api/public/products/` with no token and confirm it still answers.
 
@@ -156,7 +156,7 @@ constants, and the throttle classes. No story can run before these exist.
 
 - [ ] T021 Run `uv run ruff check .` and `uv run ruff format --check .` from the repository root and fix any lint or format problems only in `src/apps/identity/models.py`, `src/apps/identity/services.py`, `src/apps/identity/serializers.py`, `src/apps/identity/views.py`, `src/apps/identity/urls.py`, `src/apps/identity/throttles.py`, `src/apps/identity/migrations/0004_tokens_and_token_version.py`, `src/core/authentication.py`, `src/core/cors.py`, `src/core/settings.py`, `tests/conftest.py`, `tests/test_auth.py`, `tests/test_token_lifecycle.py`, `tests/test_auth_throttle.py`, and `tests/test_auth_cors.py`. Confirm every new or changed code file declares basic type hints (Principle 4), including every file listed above and every new or changed test file; Ruff does not enforce this, so check by reading each file. Record the final command result in `specs/007-staff-token-auth/tasks.md`.
 - [ ] T022 Run `uv run pytest` from the repository root, fix any regressions only in `tests/conftest.py`, `tests/test_auth.py`, `tests/test_token_lifecycle.py`, `tests/test_auth_throttle.py`, and `tests/test_auth_cors.py`, and record the passing test count and any exclusions in `specs/007-staff-token-auth/tasks.md`. Confirm every test in `tests/test_auth.py`, `tests/test_token_lifecycle.py`, `tests/test_auth_throttle.py`, and `tests/test_auth_cors.py` passes.
-- [ ] T023 Validate the end-to-end flow in `specs/007-staff-token-auth/quickstart.md` against a running `src/manage.py runserver 0.0.0.0:8000` and Docker Compose MongoDB, then record the observed sign-in, renewal reuse, sign-out, password change, CORS, and throttle results in `specs/007-staff-token-auth/tasks.md`. Record whether sign in to protected call completes under 1 minute (SC-001). If a step cannot run, record the exact reason there.
+- [ ] T023 Validate the end-to-end flow in `specs/007-staff-token-auth/quickstart.md` against a running `src/manage.py runserver 0.0.0.0:8000` and Docker Compose MongoDB, then record the observed sign-in, renewal reuse, sign-out, password change, CORS, and throttle results in `specs/007-staff-token-auth/tasks.md`. For password change, record that the response carries a new pair, the new access token answers 200 immediately, and the old access token and old refresh token answer 401. Record whether sign in to protected call completes under 1 minute (SC-001). If a step cannot run, record the exact reason there.
 
 **Checkpoint**: lint is clean, the full suite is green, and the quickstart results are recorded.
 
@@ -174,7 +174,7 @@ constants, and the throttle classes. No story can run before these exist.
 - **User Story 3 (Phase 5)**: depends on US1 and US2.
 - **User Story 4 (Phase 6)**: depends on Foundational and US1. T018 edits `src/core/settings.py`
   after T003 and T008, so the three settings edits stay serialized; once US1 completes, US4 can
-  run alongside US2 and US3.
+  run alongside US2, or alongside US3 after US2 completes.
 - **User Story 5 (Phase 7)**: depends on US1, US2 (T014), and US4.
 - **Polish (Phase 8)**: depends on all stories.
 
@@ -238,5 +238,6 @@ Task: "Add password-change side effects in src/apps/identity/services.py"
 ### Parallel Team Strategy
 
 With multiple developers, complete setup and foundational together. US1 is the shared base.
-After US1, one developer can take US2 while another takes US4, and another writes US3 tests and
-views. Keep the files listed per task disjoint during parallel work.
+After US1, one developer can take US2 while another takes US4. After US2 completes, one
+developer can take US3 while another continues US4. Keep the files listed per task disjoint
+during parallel work.

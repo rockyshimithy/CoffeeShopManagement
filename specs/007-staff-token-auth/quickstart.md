@@ -82,21 +82,34 @@ Expected: logout is 204 and the later renewal is 401.
 
 ## 6. Password change keeps the caller and cuts off the old tokens
 
-Sign in again and keep both the access and refresh token. Then:
+Sign in again to get a fresh pair and bind both tokens:
 
 ```bash
-curl -sS -X PATCH http://127.0.0.1:8000/api/auth/me/ \
+LOGIN_CHANGE=$(curl -sS -X POST http://127.0.0.1:8000/api/auth/login/ \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"owner@example.com","password":"change-me-now"}')
+ACCESS=$(printf '%s' "$LOGIN_CHANGE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+REFRESH=$(printf '%s' "$LOGIN_CHANGE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["refresh_token"])')
+```
+
+Then change the password and confirm the fresh pair works while the old tokens fail:
+
+```bash
+CHANGED=$(curl -sS -X PATCH http://127.0.0.1:8000/api/auth/me/ \
   -H "Authorization: Bearer $ACCESS" \
   -H 'Content-Type: application/json' \
-  -d '{"password":"a-brand-new-password-456"}'
+  -d '{"password":"a-brand-new-password-456"}')
+ACCESS_CHANGED=$(printf '%s' "$CHANGED" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/auth/me/ \
+  -H "Authorization: Bearer $ACCESS_CHANGED"
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/auth/me/ \
   -H "Authorization: Bearer $ACCESS"
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/api/auth/refresh/ \
   -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$REFRESH\"}"
 ```
 
-Expected: the PATCH response has a new token pair, the old access token answers 401, and the
-old refresh token answers 401. The new access token works immediately.
+Expected: the PATCH response has a new token pair, the new access token answers 200
+immediately, the old access token answers 401, and the old refresh token answers 401.
 
 ## 7. Check CORS
 
