@@ -31,10 +31,10 @@ added. `django-cors-headers` and DRF throttling already exist in the environment
 
 The technical decisions are numbered R1 to R11 in [research.md](./research.md).
 
-**Terminology**: plan prose uses the spec words "sign in", "sign out", and "renewal".
-Class, setting, route, and field identifiers keep their code spelling, including `LoginView`,
-`LogoutView`, `AUTH_LOGIN_THROTTLE_RATE`, `/api/auth/login/`, `/api/auth/refresh/`, and
-`refresh_token`.
+**Terminology**: the spec words are "sign in", "sign out", and "renewal". Plan prose also uses
+"login", "logout", and "refresh" when naming routes and test areas. Class, setting, route, and
+field identifiers keep their code spelling, including `LoginView`, `LogoutView`,
+`AUTH_LOGIN_THROTTLE_RATE`, `/api/auth/login/`, `/api/auth/refresh/`, and `refresh_token`.
 
 ## Technical Context
 
@@ -157,6 +157,11 @@ tests/
 No changes are planned for `apps/shop`, `apps/workforce`, `apps/stores`, `apps/catalog`,
 `apps/inventory`, or `apps/commerce` source code. Their existing tests exercise bearer auth
 through the updated `as_user` fixture.
+
+User Story 5's T019 verification surface is existing repository code that this feature does not
+change: the route mounts in `src/core/urls.py`, the public shop routes in
+`src/apps/shop/public_urls.py`, the shop views in `src/apps/shop/api.py`, and the
+`make_shop_product` and `make_online_stock` fixtures in `tests/conftest.py`.
 
 ## Traceability
 

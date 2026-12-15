@@ -88,7 +88,7 @@ The management frontend runs on its own origin and calls the API with the token 
 
 **Acceptance Scenarios**:
 
-1. **Given** an origin in the configured allowlist, **When** the browser sends a preflight for a request with the `Authorization` header and JSON content type, **Then** the response permits that origin and those request headers.
+1. **Given** an origin in the configured allowlist, **When** the browser sends a preflight for a request with the `Authorization` header and the `Content-Type` header, **Then** the response permits that origin and those request headers.
 2. **Given** an origin in the configured allowlist, **When** the browser sends a request with an access token, **Then** the response permits that origin to read it.
 3. **Given** an origin not in the allowlist, **When** a request arrives from it, **Then** the response carries no allow-origin permission and the browser cannot read it.
 4. **Given** any cross-origin response, **When** its headers are read, **Then** credentials are not allowed and no allow-credentials header is present.
@@ -125,7 +125,7 @@ A platform admin opens Django admin and signs in with a session cookie as before
 - Sign out is requested with a token from a different sign in. Only that token's family is revoked, and the caller's other sessions are not affected.
 - An unlisted origin sends a preflight that names `Authorization`. No allow-origin permission is returned, and no error body reveals a token or account.
 - A listed origin sends credentials such as a cookie. The API does not allow cross-origin credentials, and the request is still authenticated only by a bearer token if one is present.
-- No origin allowlist is configured outside local development. No cross-origin request is permitted.
+- When no origin allowlist is configured, no cross-origin request is permitted.
 - The origin allowlist contains a trailing slash or path. It is not treated as an origin match; only exact scheme, host, and port matches count.
 - A user with a role or store list changed mid-session keeps the old token. The changed access rules apply on the very next request.
 - An account changes its own password while signed in. Every old refresh token family and every old access token is refused, and the response carries a new pair that works immediately.
@@ -165,7 +165,7 @@ A platform admin opens Django admin and signs in with a session cookie as before
 **CORS allowlist**
 
 - **FR-017**: The API MUST read a single explicit list of allowed frontend origins from deployment configuration. A wildcard origin MUST never be accepted, including in local development.
-- **FR-018**: A request from a listed origin MUST receive allow-origin permission, and a preflight from it MUST permit the methods and request headers the API uses, including `Authorization` and JSON content type.
+- **FR-018**: A request from a listed origin MUST receive allow-origin permission, and a preflight from it MUST permit the methods and request headers the API uses, including `Authorization` and the `Content-Type` header.
 - **FR-019**: A request from an unlisted origin MUST receive no allow-origin permission.
 - **FR-020**: Cross-origin credentials MUST NOT be allowed. No response MAY send an allow-credentials header, and cookies MUST NOT be required for any cross-origin API call.
 - **FR-021**: CORS MUST never substitute for authentication or authorization. A listed origin with no valid access token MUST still be refused at every protected endpoint.

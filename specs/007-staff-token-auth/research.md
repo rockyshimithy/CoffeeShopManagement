@@ -150,7 +150,7 @@ set `CORS_ALLOW_ALL_ORIGINS = False` in every environment including debug, and s
 `scheme://host[:port]` values survive; any entry with a path, trailing slash, query, or
 fragment is ignored. Replace the middleware class with a small subclass in `core/cors.py`
 that matches the full `Origin` header string against the validated list instead of relying on
-the package's scheme and netloc comparison. Keep `Authorization` and JSON content type in the
+the package's scheme and netloc comparison. Keep `Authorization` and the `Content-Type` header in the
 allowed request headers and allow the methods the API uses.
 
 **Rationale**: the package is already installed and in `MIDDLEWARE`. Its own system checks
