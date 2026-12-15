@@ -76,7 +76,7 @@ Existing users receive the default value through the migration. No backfill is n
 
 | Rule | Enforced in | Result |
 |---|---|---|
-| Access token has a valid signature and age at most `TOKEN_ACCESS_LIFETIME_SECONDS` | `core.authentication` using Django signing | 401 unauthenticated |
+| Access token has a valid signature and age at most `TOKEN_ACCESS_LIFETIME_SECONDS` | `core.authentication` parses the header and delegates to `identity.services.account_for_access_token`, which verifies using Django signing | 401 unauthenticated |
 | Access token user exists, is active, and has the matching `token_version` | `identity.services.account_for_access_token` | 401 unauthenticated |
 | Refresh token hash matches one stored record | `identity.services.renew_token_pair` | 401 with the generic invalid refresh message |
 | Family is not revoked and `expires_at` is in the future | `identity.services.renew_token_pair` | 401 with the generic invalid refresh message |
@@ -84,6 +84,7 @@ Existing users receive the default value through the migration. No backfill is n
 | Refresh token is unspent at the moment of the atomic update | `identity.services.renew_token_pair` | Reuse detected, family revoked, 401 |
 | Refresh token belongs to exactly one family | Unique family field and model relation | Refused if malformed |
 | Password change bumps `token_version` and revokes all families | `identity.services` account and profile update paths | Old access and refresh tokens refused on next use |
+| Deactivation bumps `token_version` and revokes all families | `identity.services` account update path | Old access and refresh tokens refused after reactivation |
 | Password change only issued by self returns a pair | `identity.services` | Pair returned; admin target change returns no pair |
 | Expired families are deleted for the user on sign in | `identity.services.issue_token_pair` | Bounded per-user storage (R11) |
 

@@ -37,6 +37,7 @@ A staff member enters their email and password and receives an access token for 
 6. **Given** a role or store assignment change on a signed-in account, **When** its next request arrives with a valid access token, **Then** the new role and stores decide the result.
 7. **Given** any request, **When** tokens are issued, sent, or refused, **Then** no token appears in a URL, query string, server log, or error body; tokens appear only in sign-in, renewal, and self-service password change responses and in the `Authorization` request header.
 8. **Given** a client IP exceeds the configured sign-in attempt limit, **When** it sends another sign in request, **Then** the request is refused as throttled and no token or account data is returned.
+9. **Given** an account that was deactivated and then reactivated, **When** it presents an access token or refresh token issued before the deactivation, **Then** both are refused, because deactivation revoked the families and invalidated the old tokens.
 
 ---
 
@@ -144,10 +145,11 @@ A platform admin opens Django admin and signs in with a session cookie as before
 - **FR-003**: The system MUST refuse sign in and renewal for a deactivated account and issue no token.
 - **FR-004**: Protected JSON API endpoints MUST authenticate requests with a bearer access token sent in the `Authorization` header.
 - **FR-005**: A protected request with no token, a malformed or invalid token, or an expired access token MUST be refused as unauthenticated, with no data returned.
-- **FR-006**: Session cookie authentication MUST NOT authenticate any JSON API endpoint. Django admin MUST keep Django session authentication.
+- **FR-006**: Session cookie authentication MUST NOT authenticate any JSON API endpoint (Django admin keeps sessions, see FR-024).
 - **FR-007**: A request authenticated by an access token MUST resolve the actor's current role, store assignments, and active state on every request. A deactivation, role change, or store change MUST apply to the next request with an existing token.
 - **FR-007A**: A password change MUST revoke every refresh token family for the account and MUST invalidate every access token issued before the change on its next request, so other devices are cut off immediately.
 - **FR-007B**: When an account changes its own password, the change response MUST return a fresh access token and refresh token pair so the caller stays signed in, starting a new token family. When an admin changes the password of another account, no token pair MUST be returned for that account, and the target must sign in again.
+- **FR-007C**: Deactivating an account MUST revoke every refresh token family for that account and MUST invalidate every access token issued before the deactivation, so a later reactivation MUST NOT restore earlier credentials.
 - **FR-008**: Every existing role rule, store-scoped filter, and forbidden response MUST hold unchanged under bearer authentication, including catalog reads and store-owned records.
 - **FR-009**: Tokens MUST travel only in sign-in, renewal, and self-service password change response bodies and the `Authorization` request header. A token MUST NOT appear in a URL, query string, server log, or error response body.
 

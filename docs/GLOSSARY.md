@@ -18,7 +18,7 @@ The words this project uses in one sense. When a word changes, it changes here f
 | Order | One purchase, with its lines embedded. |
 | Order line | One item in one order, with its name, unit, and price copied at the moment of the sale. |
 | Reference | The order's public 12 character random id. The only key the confirmation page accepts. |
-| Staff surface | `/api/`, session based, scoped by role and store. |
+| Staff surface | `/api/`, bearer token based, scoped by role and store. Django admin is session based. |
 | Public surface | `/api/public/` and the shop pages, anonymous, with no session. |
 | Home | The shop's entry page, served at `/`. Called the landing page in code (`views.landing_page`, `shop/landing.html`). |
 | Landing page | The same page as Home. Prefer Home in prose, because the URL is `/`. |

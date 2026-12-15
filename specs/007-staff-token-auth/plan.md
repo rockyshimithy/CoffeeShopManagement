@@ -1,6 +1,6 @@
 # Implementation Plan: M7 Split Frontend Auth: Bearer Tokens and CORS
 
-**Branch**: `007-staff-token-auth` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
+**Branch**: `007-staff-token-auth` (feature directory convention, not the git branch) | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/007-staff-token-auth/spec.md`
 
@@ -19,10 +19,11 @@ The access token is signed with Django's built-in signer and carries the user id
 credential version. The refresh token is opaque, random, and stored only as a SHA-256 hash in
 two identity collections: one `TokenFamily` per sign in with a fixed 30 day deadline, and one
 `RefreshToken` per rotation with a spent timestamp. Rotation and reuse revocation run in one
-Mongo transaction through `core.transactions.retry_on_conflict`. A password change bumps
-`User.token_version` and revokes every family in the same transaction, so old access tokens and
-old refresh tokens both stop immediately. Sign in returns a fresh pair, renewal returns a fresh
-pair, and a self-service password change returns a fresh pair for that caller.
+Mongo transaction through `core.transactions.retry_on_conflict`. A password change or
+deactivation bumps `User.token_version` and revokes every family in the same transaction, so old
+access tokens and old refresh tokens both stop immediately and stay dead after a reactivation.
+Sign in returns a fresh pair, renewal returns a fresh pair, and a self-service password change
+returns a fresh pair for that caller.
 
 The JSON API authenticates only with bearer tokens after this change. Django admin keeps its
 session sign in, and the public shop endpoints stay anonymous. No new runtime dependency is
@@ -54,8 +55,10 @@ on GitHub Actions.
 
 **Project Type**: JSON web service with Django admin and server rendered public shop pages.
 
-**Performance Goals**: one user read per authenticated request; one indexed token lookup and one
-small transaction per renewal; throttling uses Django's cache and never reaches Mongo.
+**Performance Goals**: design intent only; the suite asserts no numeric target here. One user
+read per authenticated request, one indexed token lookup and one small transaction per renewal,
+and throttling through Django's cache that never reaches Mongo. SC-001 is a user outcome
+observed by hand in T023, not a buildable task assertion.
 
 **Constraints**: `prefetch_related()` is unsupported and no endpoint here lists related rows.
 `select_for_update()` is a no-op, so rotation relies on a targeted update inside an atomic block
@@ -99,7 +102,7 @@ change, and adds no new dependency.
 |---|---|
 | Two token collections, `TokenFamily` and `RefreshToken` | One collection per family with a token array grows on every 15 minute renewal and turns reuse detection into rewriting a growing array. Separate token records keep a unique hash lookup and a small single-document update, and the family document owns the fixed 30 day deadline and revocation. |
 | Exact origin CORS middleware subclass | `django-cors-headers` compares scheme and netloc only when matching a request origin, so a configured or sent value with a trailing slash or path can still match. FR-023 requires exact scheme, host, and port. A small subclass comparing the full origin string is simpler than replacing the package. |
-| `User.token_version` field | Password change must invalidate access tokens on the next request while access tokens remain stateless. Checking the current user already happens on every request, so one integer version on the user is the smallest state that makes old access tokens fail immediately. |
+| `User.token_version` field | Password change and deactivation must invalidate access tokens on the next request while access tokens remain stateless. Checking the current user already happens on every request, so one integer version on the user is the smallest state that makes old access tokens fail immediately. |
 
 ## Project Structure
 
@@ -126,7 +129,7 @@ src/apps/identity/
 ├── models.py            # CHANGED: User.token_version, TokenFamily, RefreshToken
 ├── migrations/
 │   └── 0004_tokens_and_token_version.py  # NEW
-├── services.py          # CHANGED: issue, rotate, revoke, password change, token lookup
+├── services.py          # CHANGED: issue, rotate, revoke_token_family, password change, token lookup
 ├── serializers.py       # CHANGED: refresh and logout input, password response support
 ├── views.py             # CHANGED: token responses, refresh route, logout, password change
 ├── urls.py              # CHANGED: add auth/refresh/
@@ -134,7 +137,7 @@ src/apps/identity/
 
 src/core/
 ├── authentication.py    # CHANGED: BearerAuthentication, 401 challenge
-├── cors.py              # NEW: exact origin CORS middleware subclass
+├── cors.py              # NEW: ExactOriginCorsMiddleware subclass
 └── settings.py          # CHANGED: bearer default, token lifetimes, throttle rates,
                          #   explicit CORS allowlist, exact CORS middleware
 

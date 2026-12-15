@@ -63,15 +63,15 @@ Q2; the frontend will coordinate one refresh across tabs).
 
 ## R4. Access validation loads the user and checks a credential version
 
-**Decision**: the DRF bearer authenticator parses the `Authorization: Bearer <token>` header,
-verifies the signature and 15 minute age through Django signing, loads the user by id, and
-refuses the request when the user is missing, inactive, or has a different `token_version`
-from the token payload. Role, store assignments, and other fields are always the live user's
+**Decision**: the DRF bearer authenticator parses the `Authorization: Bearer <token>` header
+and delegates to `identity.services.account_for_access_token`, which verifies the signature and
+15 minute age through Django signing, loads the user by id, and refuses the request when the
+user is missing, inactive, or has a different `token_version` from the token payload. Role, store assignments, and other fields are always the live user's
 values. Sign out revokes the refresh family only; an already issued access token remains valid
 until its short lifetime ends, as decision 41 says. Password change and deactivation bump
 `token_version` and revoke every family.
 
-**Rationale**: this satisfies FR-007, FR-007A, and FR-010 to FR-015 without a server side
+**Rationale**: this satisfies FR-007, FR-007A, FR-007C, and FR-010 to FR-015 without a server side
 access token collection. The stored version is one integer field and closes the one case the
 short lifetime alone cannot: a password change must cut off other devices immediately. Signing
 out is intended to end renewal, not to recall a token the server does not store.
@@ -115,7 +115,7 @@ likewise bumps the version and revokes families.
 cannot leave a changed password with live tokens. Keeping the side effects in the owning
 context avoids duplicating them in two views and keeps the domain boundary intact.
 Deactivation revocation is the same security event: the account is no longer usable and old
-tokens should not revive if it is reactivated.
+tokens should not revive if it is reactivated (FR-007C).
 
 **Alternatives considered**: handling revocation in each view (duplicate logic and easy
 omissions); overriding `User.save` (would also fire on unrelated saves and make bulk updates
@@ -188,9 +188,9 @@ across many test files).
 **Decision**: add `TOKEN_ACCESS_LIFETIME_SECONDS` (default `900`, 15 minutes) and
 `TOKEN_REFRESH_LIFETIME_SECONDS` (default `2592000`, 30 days) to `core/settings.py`, read from
 the environment. The family stores the absolute expiry at sign in; rotation copies the same
-family deadline into the replacement and never extends it. There is no idle lifetime. Tests
-use `monkeypatch` on the service's time source or directly create an expired family/token
-record to test expiry without sleeping.
+family deadline into the replacement and never extends it. There is no idle lifetime. Tests age an access token by monkeypatching
+`django.core.signing.time.time`, with no production time seam, and test refresh expiry by
+directly creating a family or token record at its deadline, without sleeping.
 
 **Rationale**: the clarified Q4 answer fixes these defaults and requires them to remain
 configurable. A single expiry timestamp on the family makes the absolute rule exact and easy
