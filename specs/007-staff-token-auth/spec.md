@@ -1,6 +1,6 @@
 # Feature Specification: M7 Split Frontend Auth: Bearer Tokens and CORS
 
-**Branch**: `007-staff-token-auth` (feature directory convention, not the git branch)
+**Feature directory**: `007-staff-token-auth` (feature directory convention, not the git branch)
 
 **Created**: 2026-12-15
 
@@ -43,7 +43,7 @@ A staff member enters their email and password and receives an access token for 
 
 ### User Story 2 - A signed-in person renews without signing in again (Priority: P2)
 
-Before the short access token expires, the frontend presents the refresh token and gets a new access token and a new refresh token. The presented refresh token is spent, and reusing a spent refresh token is treated as theft: the whole chain of refresh tokens from that sign in stops working.
+Before the short access token expires, the frontend presents the refresh token and gets a new access token and a new refresh token. The presented refresh token is spent, and reusing a spent refresh token is treated as theft: the whole chain of refresh tokens from that credential event stops working.
 
 **Why this priority**: A short access token would otherwise force a sign in every few minutes. Rotation and reuse detection are the controls that make a long-lived refresh token acceptable.
 
@@ -52,7 +52,7 @@ Before the short access token expires, the frontend presents the refresh token a
 **Acceptance Scenarios**:
 
 1. **Given** a valid refresh token, **When** renewal is requested, **Then** a new access token and a new refresh token are returned, and the presented refresh token can no longer be used.
-2. **Given** a spent refresh token, **When** it is presented again, **Then** the request is refused as unauthenticated and the whole token family from that sign in is revoked, including the newest refresh token.
+2. **Given** a spent refresh token, **When** it is presented again, **Then** the request is refused as unauthenticated and the whole token family from that credential event is revoked, including the newest refresh token.
 3. **Given** a refresh token at or beyond the configured absolute lifetime, **When** renewal is requested, **Then** it is refused as unauthenticated and no token is issued, even if the token was never spent.
 4. **Given** a renewal before the absolute lifetime, **When** it succeeds, **Then** the absolute lifetime does not move: the new refresh token still expires at the family's original deadline.
 5. **Given** a deactivated account, **When** renewal is presented, **Then** it is refused and no token is issued.
@@ -156,7 +156,7 @@ A platform admin opens Django admin and signs in with a session cookie as before
 
 - **FR-010**: An access token MUST expire at a configured short lifetime. A request at or after that deadline MUST be refused. The default lifetime is 15 minutes.
 - **FR-011**: A refresh token MUST be accepted once for renewal. A successful renewal MUST return a new access token and a new refresh token, and the presented refresh token MUST become unusable.
-- **FR-012**: Reuse of an already spent refresh token MUST be refused as unauthenticated and MUST revoke the whole token family from that sign in, including the newest refresh token.
+- **FR-012**: Reuse of an already spent refresh token MUST be refused as unauthenticated and MUST revoke the whole token family from that credential event, including the newest refresh token.
 - **FR-013**: A token family MUST carry an absolute lifetime set when the family is created, with a default of 30 days; a family created by a self-service password change gets its own fresh 30 day deadline. Renewal MUST NOT extend that family's absolute lifetime, and renewal at or after that deadline MUST be refused.
 - **FR-014**: Two simultaneous renewal requests with the same valid refresh token MUST be treated as reuse: the whole token family MUST be revoked, including any pair issued to the first request, so no pair from the race remains usable.
 - **FR-015**: Sign out with a valid refresh token MUST revoke that token and its whole token family, so no later renewal can succeed.
@@ -187,7 +187,7 @@ A platform admin opens Django admin and signs in with a session cookie as before
 - **Account**: An existing person who can sign in, with a role, active flag, and store assignments. This feature changes how a signed-in request proves identity, not who may do what.
 - **Access token**: A short-lived credential presented in the `Authorization` header. It identifies one account for a short window; the account's current access state still decides every request.
 - **Refresh token**: A single-use credential that obtains a new access and refresh token pair. It belongs to one token family and one absolute deadline.
-- **Token family**: The chain of refresh tokens issued from one sign in. Revoking the family invalidates every refresh token in it so no renewal can succeed.
+- **Token family**: The chain of refresh tokens issued from one credential event: a sign in or a self-service password change. Revoking the family invalidates every refresh token in it so no renewal can succeed.
 - **Allowed origin**: One frontend origin listed in deployment configuration and permitted to read cross-origin responses. It is never a wildcard.
 
 ## Success Criteria *(mandatory)*
@@ -208,7 +208,7 @@ A platform admin opens Django admin and signs in with a session cookie as before
 - Token lifetimes are 15 minutes for an access token and 30 days for a refresh token's absolute lifetime, both configurable in deployment settings. There is no idle lifetime rule.
 - Default rate limits are 10 sign-in requests per minute per client IP and 30 renewal requests per minute per client IP, both configurable in deployment settings.
 - Client-side token storage from decision 41, with the access token in memory and the refresh token in browser local storage, belongs to the management frontend feature that consumes these tokens. This feature provides the server side behavior it relies on.
-- The management frontend MUST coordinate refresh across its browser tabs so only one renewal request runs at a time. Two tabs sharing one refresh token and renewing at once trigger the reuse rule and revoke the family.
+- The management frontend is expected to coordinate refresh across its browser tabs so only one renewal request runs at a time. This is a consumer-facing assumption for the frontend feature, not a requirement enforced by this server-side feature; the server-side race behavior is defined by FR-014. Two tabs sharing one refresh token and renewing at once trigger the reuse rule and revoke the family.
 - Decision 41 covers the shop's future customer accounts with the same mechanism. No second auth backend is built; the shop frontend origin joins the same CORS allowlist when the shop deploys separately.
 - The shop's current server-rendered pages and anonymous public reads need no token and no CORS, and stay as they are.
 - Existing account, role, and store-scope rules from the foundation spec remain in force. This feature does not change the permission matrix.

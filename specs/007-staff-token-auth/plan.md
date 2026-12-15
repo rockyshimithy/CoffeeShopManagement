@@ -1,6 +1,6 @@
 # Implementation Plan: M7 Split Frontend Auth: Bearer Tokens and CORS
 
-**Branch**: `007-staff-token-auth` (feature directory convention, not the git branch) | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
+**Feature directory**: `007-staff-token-auth` (feature directory convention, not the git branch) | **Builder model**: `deepseek-v4.1-flash` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/007-staff-token-auth/spec.md`
 
@@ -17,7 +17,7 @@ CORS origin allowlist.
 
 The access token is signed with Django's built-in signer and carries the user id and a
 credential version. The refresh token is opaque, random, and stored only as a SHA-256 hash in
-two identity collections: one `TokenFamily` per sign in with a fixed 30 day deadline, and one
+two identity collections: one `TokenFamily` per credential event (sign in or self-service password change) with a fixed 30 day deadline, and one
 `RefreshToken` per rotation with a spent timestamp. Rotation and reuse revocation run in one
 Mongo transaction through `core.transactions.retry_on_conflict`. A password change or
 deactivation bumps `User.token_version` and revokes every family in the same transaction, so old
@@ -81,7 +81,7 @@ delivery mechanism.
 | Domain boundary rule | PASS | No other context imports identity models. `core` calls the public `identity.services` function to resolve an access token. Existing contexts keep using the request user the DRF authenticator sets. |
 | Ponytail, no unneeded patterns | PASS | No new dependency, no JWT library, no Redis, no repository or event layer. DRF throttling and `django-cors-headers` are already installed. The exact-origin middleware is a small subclass needed by FR-023. |
 | Strict SDD | PASS | Spec 007 is clarified with four recorded answers. Plan, tasks, analyze, implement, and converge follow in order. |
-| Code quality, type hints, tests | PASS | Ruff and pytest already run in CI. New service functions are typed and covered by unit and integration tests, including the concurrent refresh race. |
+| Code quality, type hints, tests | PASS | Ruff and pytest already run in CI. Every new or changed code file declares basic type hints (Principle 4), and T021 checks every one of them because Ruff does not enforce this; unit and integration tests cover the behavior, including the concurrent refresh race. |
 | I1 store scoped access | PASS | Authentication still resolves the current database user every request. The existing `scope_stores` and permission helpers are untouched and now run under bearer auth. |
 | I2 pool isolation | PASS | No stock code is changed. Inventory routes simply authenticate with bearer tokens. |
 | I3 one product identity | PASS | No product or order code is changed. |
@@ -158,7 +158,8 @@ through the updated `as_user` fixture.
 | Requirement | Home |
 |---|---|
 | FR-001, FR-002, FR-003 | `identity/views.py` `LoginView`, `identity/serializers.py`, `identity/services.py` |
-| FR-004, FR-005, FR-006, FR-009 | `core/authentication.py`, `core/settings.py`, `identity/services.py` |
+| FR-004, FR-005, FR-006 | `core/authentication.py`, `core/settings.py`, `identity/services.py` |
+| FR-009 | `identity/views.py`, `identity/serializers.py`, `identity/services.py`, `core/authentication.py`, `core/settings.py`, `tests/conftest.py`, `tests/test_auth.py`, `tests/test_token_lifecycle.py` |
 | FR-007, FR-007A, FR-007B, FR-008 | `identity/services.py`, `identity/models.py`, `identity/views.py` |
 | FR-010 to FR-016 | `identity/services.py`, `identity/models.py`, `identity/views.py`, `core/settings.py` |
 | FR-017 to FR-023 | `core/settings.py`, `core/cors.py`, `identity/views.py` |
