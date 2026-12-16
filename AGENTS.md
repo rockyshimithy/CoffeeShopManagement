@@ -17,6 +17,7 @@ This repository is a modular monolith for a small coffee shop chain: Python 3.12
 4. Both review phases run on a model other than the one that built the feature, in a fresh session, with the repository as the only shared context.
 5. Never commit or push. The Kyaor reviews and commits.
 6. A context never imports another context's models. Reads and writes cross through the owning context's `services.py`.
+7. Every time `/speckit.converge` reports Converged, write a converge report to `specs/NNN-slug/reviews/converge-YYYY-MM-DD.md` (add a `-rerunN` suffix if that path exists; never overwrite). The converge prompt and `docs/WORKFLOW.md` require the same report.
 
 ## Verify before claiming done
 

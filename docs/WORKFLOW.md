@@ -16,7 +16,7 @@ the procedure.
 | 6 | Tasks | `/speckit.tasks` | builder | plan and data model complete | `tasks.md` with file names and dependencies |
 | 7 | Analyze | `/speckit.analyze` | **reviewer** | `tasks.md` complete, no code written for this feature | report; CRITICAL and HIGH findings fixed |
 | 8 | Implement | `/speckit.implement` | builder | analyze report clean | code, tests, ticked boxes, observed results recorded |
-| 9 | Converge | `/speckit.converge` | **reviewer** | implement finished on the current `tasks.md` | Converged, or appended tasks for another pass |
+| 9 | Converge | `/speckit.converge` | **reviewer** | implement finished on the current `tasks.md` | Converged report saved, or appended tasks for another pass |
 
 The review loop is 7 then 6 then 8 when analyze finds gaps, and 9 then 8 then 9 until converge
 reports Converged. `analyze` reads artifacts only, never code. `converge` reads code against
@@ -29,7 +29,8 @@ model in a fresh session. A review that inherits the builder's conversation inhe
 builder's assumptions, so it does not count as a review.
 
 `analyze` and `converge` are safe for another model to run: both are read only apart from
-converge appending tasks to `tasks.md`.
+converge appending tasks to `tasks.md` and, on a converged run, writing the dated report named
+under `## Where the evidence lands`.
 
 ### Suggested models
 
@@ -60,8 +61,10 @@ Run this before every switch between the roles:
 
 - `analyze`: save the report as `specs/NNN-slug/reviews/analyze-YYYY-MM-DD.md`. The command
   writes nothing itself, so the file is the only record.
-- `converge`: appends tasks to `specs/NNN-slug/tasks.md` under a Convergence section and writes
-  no other file.
+- `converge`: appends tasks to `specs/NNN-slug/tasks.md` under a Convergence section on a
+  `tasks_appended` run. On a `converged` run it MUST always write
+  `specs/NNN-slug/reviews/converge-YYYY-MM-DD.md`, with a `-rerunN` suffix if that path already
+  exists, and leaves `tasks.md` unchanged. These are its only writes.
 - `implement`: tick the box in `tasks.md` and record what was observed, the way `T039` in
   `specs/005-shop/tasks.md` records the quickstart run.
 

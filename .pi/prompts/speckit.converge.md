@@ -66,8 +66,9 @@ of the code relative to the feature's artifacts — no git, no branch comparison
 
 ## Operating Constraints
 
-**APPEND-ONLY, NEVER REWRITE**: The command's **only** write is appending a new
-`## Phase N: Convergence` section to `tasks.md`. It MUST NOT:
+**APPEND-ONLY, NEVER REWRITE**: The command's only writes are appending a new
+`## Phase N: Convergence` section to `tasks.md` on a `tasks_appended` outcome, and writing the
+convergence report on a `converged` outcome (Step 7). It MUST NOT:
 
 - modify `spec.md` or `plan.md` in any way;
 - rewrite, renumber, reorder, or delete any existing task (including tasks from a prior
@@ -76,7 +77,8 @@ of the code relative to the feature's artifacts — no git, no branch comparison
   job of `/speckit.implement`.
 
 When the codebase already satisfies everything, the command MUST leave `tasks.md`
-**byte-for-byte unchanged** (no empty Convergence header) and report a clean result.
+**byte-for-byte unchanged** (no empty Convergence header) and report a clean result. A
+converged outcome still writes the report required by Step 7; `tasks.md` itself stays untouched.
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
 **non-negotiable**. Code that violates a MUST principle is the highest-severity finding and
@@ -220,14 +222,21 @@ Append to the **end** of `tasks.md`, per the append contract:
 - Do **not** modify `tasks.md` at all — no empty phase header.
 - Report: **"✅ Converged — the implementation satisfies the spec, plan, and tasks."**
 - Include the summary counts of what was checked.
+- **MUST** write the convergence report on every converged run, without exception:
+  `FEATURE_DIR/reviews/converge-YYYY-MM-DD.md` (date from `date +%Y-%m-%d`). If that path
+  already exists, append `-rerun`, `-rerun2`, and so on. Never overwrite an existing report.
+  The report records the outcome, the reviewer model and session, the precondition and intent
+  sources, the findings table, summary metrics, the code scope assessed, verification evidence,
+  notes, the disposition, and the write record. Use a saved converged report from another
+  feature as the format reference. This is the one write allowed besides the `tasks.md` append.
 
 ### 8. Provide Next Actions (Handoff)
 
 - On `tasks_appended`: state how many tasks were appended under which phase, and recommend
   running `/speckit.implement` to complete them; note that a follow-up converge
   run will find fewer or no remaining items.
-- On `converged`: recommend proceeding to review / opening a PR. No further implement pass
-  is needed for this feature's specified scope.
+- On `converged`: recommend proceeding to review / opening a PR, and name the report path
+  written in Step 7. No further implement pass is needed for this feature's specified scope.
 
 ### 9. Check for extension hooks
 
