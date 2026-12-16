@@ -245,3 +245,8 @@ With multiple developers, complete setup and foundational together. US1 is the s
 After US1, one developer can take US2 while another takes US4. After US2 completes, one
 developer can take US3 while another continues US4. Keep the files listed per task disjoint
 during parallel work.
+
+## Phase 9: Convergence
+
+- [ ] T024 CRITICAL: Remove the direct `apps.identity.models.User` import from `src/core/authentication.py` and type the authenticator result with a framework user type, keeping token resolution through `identity.services`, and add a boundary test asserting `src/core/` imports no `apps.*.models` per Constitution I (Domain Boundary Rule) (contradicts)
+- [ ] T025 Enforce an at-or-after access token deadline in `src/apps/identity/services.py` and add a test at exactly `settings.TOKEN_ACCESS_LIFETIME_SECONDS` in `tests/test_auth.py` per FR-010 (partial)
