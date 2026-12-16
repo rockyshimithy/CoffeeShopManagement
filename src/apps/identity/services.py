@@ -48,6 +48,21 @@ class InvalidRefreshToken(Exception):
     """Raised when a refresh token cannot be redeemed (FR-016)."""
 
 
+class _AccessTokenSigner(signing.TimestampSigner):
+    """Timestamp signer whose deadline itself is already expired (FR-010)."""
+
+    def unsign(self, value: str, max_age: int | None = None) -> str:
+        result = signing.Signer.unsign(self, value)
+        payload, encoded_timestamp = result.rsplit(self.sep, 1)
+        if max_age is not None:
+            age = signing.time.time() - signing.b62_decode(encoded_timestamp)
+            if age >= max_age:
+                raise signing.SignatureExpired(
+                    f"Signature age {age} >= {max_age} seconds"
+                )
+        return payload
+
+
 def hash_token(raw_token: str) -> str:
     """Return the SHA-256 hex digest stored in place of a raw token."""
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
@@ -60,7 +75,7 @@ def generate_refresh_token() -> str:
 
 def _encode_access_token(user: User) -> str:
     payload = {"uid": str(user.pk), "ver": user.token_version}
-    return signing.dumps(payload, salt=ACCESS_TOKEN_SALT)
+    return _AccessTokenSigner(salt=ACCESS_TOKEN_SALT).sign_object(payload)
 
 
 def _token_response(user: User, refresh_token: str) -> dict:
@@ -75,9 +90,8 @@ def _token_response(user: User, refresh_token: str) -> dict:
 def account_for_access_token(raw_token: str) -> User | None:
     """Resolve the live, active user behind a signed access token (R4)."""
     try:
-        payload = signing.loads(
+        payload = _AccessTokenSigner(salt=ACCESS_TOKEN_SALT).unsign_object(
             raw_token,
-            salt=ACCESS_TOKEN_SALT,
             max_age=settings.TOKEN_ACCESS_LIFETIME_SECONDS,
         )
     except signing.BadSignature:

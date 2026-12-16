@@ -4,12 +4,12 @@ The token itself is validated by the identity context. This module only reads
 the header, delegates, and raises the 401 challenge.
 """
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
 
 from apps.identity import services as identity_services
-from apps.identity.models import User
 
 INVALID_TOKEN = "Invalid or expired access token."
 
@@ -19,7 +19,7 @@ class BearerAuthentication(BaseAuthentication):
 
     keyword = b"bearer"
 
-    def authenticate(self, request: Request) -> tuple[User, str] | None:
+    def authenticate(self, request: Request) -> tuple[AbstractBaseUser, str] | None:
         header = get_authorization_header(request).split()
         if not header or header[0].lower() != self.keyword:
             return None

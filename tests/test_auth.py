@@ -1,6 +1,8 @@
 """Bearer auth, sign out, admin session boundary, and the public shop boundary."""
 
+import ast
 import hashlib
+import pathlib
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -31,6 +33,7 @@ PROFILE_FIELDS = {
     "date_joined",
 }
 TOKEN_FIELDS = {"access_token", "refresh_token", "token_type", "expires_in"}
+CORE_DIR = pathlib.Path(__file__).resolve().parents[1] / "src" / "core"
 
 
 @pytest.fixture
@@ -162,6 +165,23 @@ def test_expired_access_token_is_refused(api_client, user, monkeypatch, record_t
     api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {pair['access_token']}")
 
     _advance_signing_clock(monkeypatch, settings.TOKEN_ACCESS_LIFETIME_SECONDS + 1)
+
+    assert api_client.get(ME).status_code == 401
+
+
+def test_access_token_at_exactly_the_lifetime_is_refused(
+    api_client, user, monkeypatch, record_tokens
+):
+    from django.core import signing
+
+    issued_at = 1_800_000_000.0
+    monkeypatch.setattr(signing.time, "time", lambda: issued_at)
+    pair = identity_services.issue_token_pair(user)
+    record_tokens(pair["access_token"], pair["refresh_token"])
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {pair['access_token']}")
+
+    deadline = issued_at + settings.TOKEN_ACCESS_LIFETIME_SECONDS
+    monkeypatch.setattr(signing.time, "time", lambda: deadline)
 
     assert api_client.get(ME).status_code == 401
 
@@ -558,6 +578,35 @@ def test_session_middleware_remains_for_django_admin():
     assert (
         "django.contrib.auth.middleware.AuthenticationMiddleware" in settings.MIDDLEWARE
     )
+
+
+def _domain_model_imports(path: pathlib.Path) -> list[str]:
+    tree = ast.parse(path.read_text())
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.extend(
+                alias.name
+                for alias in node.names
+                if re.match(r"apps\.\w+\.models(?:\.|$)", alias.name)
+            )
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if re.match(r"apps\.\w+\.models(?:\.|$)", node.module):
+                found.append(node.module)
+            elif re.match(r"apps\.\w+$", node.module) and any(
+                alias.name == "models" for alias in node.names
+            ):
+                found.append(f"{node.module}.models")
+    return found
+
+
+def test_core_imports_no_domain_models():
+    paths = sorted(CORE_DIR.glob("*.py"))
+    assert paths
+    offenders = {
+        path.name: hits for path in paths if (hits := _domain_model_imports(path))
+    }
+    assert offenders == {}
 
 
 def test_every_public_shop_view_is_allow_any_without_authentication():
