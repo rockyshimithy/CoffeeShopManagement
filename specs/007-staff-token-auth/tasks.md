@@ -250,3 +250,8 @@ during parallel work.
 
 - [X] T024 CRITICAL: Remove the direct `apps.identity.models.User` import from `src/core/authentication.py` and type the authenticator result with a framework user type, keeping token resolution through `identity.services`, and add a boundary test asserting `src/core/` imports no `apps.*.models` per Constitution I (Domain Boundary Rule) (contradicts)
 - [X] T025 Enforce an at-or-after access token deadline in `src/apps/identity/services.py` and add a test at exactly `settings.TOKEN_ACCESS_LIFETIME_SECONDS` in `tests/test_auth.py` per FR-010 (partial)
+
+## Phase 10: Convergence
+
+- [X] T026 Invalidate the access token from the winning renewal when reuse revokes the token family in `src/apps/identity/services.py`, and assert the whole winning pair is refused in `tests/test_token_lifecycle.py` per FR-014 (partial)
+  - Recorded 2026-12-15: reuse revocation now increments the user's `token_version` in the same transaction as revoking the family, so the winning renewal's access token is refused on its next request. `tests/test_token_lifecycle.py` asserts both the renewed access token and refresh token are refused after reuse and after the simultaneous renewal race. `uv run pytest tests/test_token_lifecycle.py` printed `13 passed in 18.27s`; `uv run ruff check` on both changed files printed `All checks passed!`; `uv run ruff format --check` printed `2 files already formatted`.

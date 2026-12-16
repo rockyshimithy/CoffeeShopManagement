@@ -346,6 +346,9 @@ def renew_token_pair(raw_token: str) -> dict:
                 TokenFamily.objects.filter(
                     pk=family.pk, revoked_at__isnull=True
                 ).update(revoked_at=now)
+                User.objects.filter(pk=user.pk).update(
+                    token_version=F("token_version") + 1
+                )
                 return None
             raw_replacement = generate_refresh_token()
             RefreshToken.objects.create(

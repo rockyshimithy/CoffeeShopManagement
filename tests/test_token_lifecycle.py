@@ -79,13 +79,14 @@ def family_revoked(user: User) -> bool:
     return family.revoked_at is not None
 
 
-def test_reuse_revokes_the_whole_family(api_client, user, sign_in, renew):
+def test_reuse_revokes_the_whole_family(api_client, user, sign_in, renew, use_token):
     login = sign_in("ana@example.com", PASSWORD)
     first_refresh = login.data["refresh_token"]
     renewed = renew(first_refresh)
     second_refresh = renewed.data["refresh_token"]
 
     _assert_generic_401(renew(first_refresh))
+    assert use_token(renewed.data["access_token"]).get(ME).status_code == 401
     _assert_generic_401(renew(second_refresh))
     assert family_revoked(user) is True
 
@@ -164,7 +165,7 @@ def test_deactivated_account_token_is_a_generic_401(api_client, user, sign_in, r
 
 @pytest.mark.django_db(transaction=True)
 def test_two_simultaneous_renewals_revoke_the_family(
-    api_client, user, sign_in, record_tokens
+    api_client, user, sign_in, record_tokens, use_token
 ):
     login = sign_in("ana@example.com", PASSWORD)
     refresh_token = login.data["refresh_token"]
@@ -195,6 +196,7 @@ def test_two_simultaneous_renewals_revoke_the_family(
     success = next(response for response in results if response.status_code == 200)
     record_tokens(success.data["access_token"], success.data["refresh_token"])
     assert family_revoked(user) is True
+    assert use_token(success.data["access_token"]).get(ME).status_code == 401
 
     retry = APIClient().post(
         REFRESH, {"refresh_token": success.data["refresh_token"]}, format="json"
