@@ -1,8 +1,31 @@
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+def exact_origins(entries: list[str]) -> list[str]:
+    """Keep only exact scheme://host[:port] origins, never a wildcard (FR-023)."""
+    origins: list[str] = []
+    for entry in entries:
+        value = entry.strip()
+        if value == "*":
+            continue
+        try:
+            split = urlsplit(value)
+        except ValueError:
+            continue
+        if split.scheme not in ("http", "https") or not split.netloc:
+            continue
+        if split.path or split.query or split.fragment:
+            continue
+        if value != f"{split.scheme}://{split.netloc}":
+            continue
+        origins.append(value)
+    return origins
+
 
 env = environ.Env()
 
@@ -45,7 +68,7 @@ MIGRATION_MODULES = {
 }
 
 MIDDLEWARE = [
-    "corsheaders.middleware.CorsMiddleware",
+    "core.cors.ExactOriginCorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -55,7 +78,25 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOW_CREDENTIALS = False
+CORS_ALLOWED_ORIGINS = exact_origins(env.list("CORS_ALLOWED_ORIGINS", default=[]))
+CORS_ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "authorization",
+    "content-type",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
+
+TOKEN_ACCESS_LIFETIME_SECONDS = env.int("TOKEN_ACCESS_LIFETIME_SECONDS", default=900)
+TOKEN_REFRESH_LIFETIME_SECONDS = env.int(
+    "TOKEN_REFRESH_LIFETIME_SECONDS", default=2592000
+)
+AUTH_LOGIN_THROTTLE_RATE = env("AUTH_LOGIN_THROTTLE_RATE", default="10/min")
+AUTH_REFRESH_THROTTLE_RATE = env("AUTH_REFRESH_THROTTLE_RATE", default="30/min")
 
 SESSION_COOKIE_AGE = 28800
 SESSION_SAVE_EVERY_REQUEST = True
@@ -65,7 +106,7 @@ SESSION_COOKIE_SAMESITE = "Lax"
 REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "core.authentication.SessionAuthentication",
+        "core.authentication.BearerAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",

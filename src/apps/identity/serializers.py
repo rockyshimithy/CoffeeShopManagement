@@ -30,11 +30,17 @@ class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(trim_whitespace=False, write_only=True)
 
-    def validate_email(self, value):
+    def validate_email(self, value: str) -> str:
         return value.strip().lower()
 
 
-def clean_email(value, instance=None):
+class RefreshTokenSerializer(serializers.Serializer):
+    """The one credential for renewal and sign out."""
+
+    refresh_token = serializers.CharField(trim_whitespace=False)
+
+
+def clean_email(value: str, instance: User | None = None) -> str:
     """Lowercase the address and refuse one already on another account."""
     email = value.strip().lower()
     taken = User.objects.filter(email=email)
@@ -45,7 +51,7 @@ def clean_email(value, instance=None):
     return email
 
 
-def save_account(instance, validated_data):
+def save_account(instance: User, validated_data: dict) -> User:
     """Apply the validated fields, hashing the password when one arrives."""
     password = validated_data.pop("password", None)
     for field, value in validated_data.items():
@@ -86,15 +92,15 @@ class AccountProfileSerializer(AccountReadSerializer):
                     )
         return super().to_internal_value(data)
 
-    def validate_email(self, value):
+    def validate_email(self, value: str) -> str:
         return clean_email(value, self.instance)
 
-    def validate_password(self, value):
+    def validate_password(self, value: str) -> str:
         user = self.instance or User(email=self.initial_data.get("email", ""))
         validate_password(value, user=user)
         return value
 
-    def update(self, instance, validated_data):
+    def update(self, instance: User, validated_data: dict) -> User:
         return save_account(instance, validated_data)
 
 
@@ -113,15 +119,15 @@ class AccountWriteSerializer(AccountReadSerializer):
         # sensitive one would only add a second, duplicate message.
         extra_kwargs = {"email": {"validators": []}}
 
-    def validate_email(self, value):
+    def validate_email(self, value: str) -> str:
         return clean_email(value, self.instance)
 
-    def validate_password(self, value):
+    def validate_password(self, value: str) -> str:
         user = self.instance or User(email=self.initial_data.get("email", ""))
         validate_password(value, user=user)
         return value
 
-    def validate_role(self, value):
+    def validate_role(self, value: str) -> str:
         actor = self.context.get("actor")
         if actor is not None:
             require_grantable_role(actor, value)
@@ -139,10 +145,10 @@ class AccountWriteSerializer(AccountReadSerializer):
             require_assignable_stores(actor, value)
         return value
 
-    def create(self, validated_data):
+    def create(self, validated_data: dict) -> User:
         return User.objects.create_user(**validated_data)
 
-    def update(self, instance, validated_data):
+    def update(self, instance: User, validated_data: dict) -> User:
         return save_account(instance, validated_data)
 
 

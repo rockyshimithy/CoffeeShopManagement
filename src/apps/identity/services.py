@@ -1,13 +1,22 @@
+import hashlib
+import secrets
+from datetime import timedelta
+
 from bson import ObjectId
+from bson.errors import InvalidId
+from django.conf import settings
+from django.core import signing
+from django.core.exceptions import ValidationError
 from django.db.models import F, Q, QuerySet
 from django.http import Http404
+from django.utils import timezone
 from django_mongodb_backend.transaction import atomic
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from core.transactions import retry_on_conflict
 
-from .models import AdminGuard, Employee, User
+from .models import AdminGuard, Employee, RefreshToken, TokenFamily, User
 from .permissions import (
     ACCOUNT_MANAGED_ROLES,
     LAST_ADMIN_DENIED,
@@ -24,9 +33,121 @@ from .permissions import (
     require_user_in_scope,
     scope_stores,
 )
-from .serializers import AccountWriteSerializer, EmployeeSerializer
+from .serializers import (
+    AccountProfileSerializer,
+    AccountWriteSerializer,
+    EmployeeSerializer,
+)
 
 ADMIN_GUARD_KEY = "last-admin"
+ACCESS_TOKEN_SALT = "identity.access-token"
+INVALID_REFRESH_DETAIL = "Invalid refresh token."
+
+
+class InvalidRefreshToken(Exception):
+    """Raised when a refresh token cannot be redeemed (FR-016)."""
+
+
+def hash_token(raw_token: str) -> str:
+    """Return the SHA-256 hex digest stored in place of a raw token."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def generate_refresh_token() -> str:
+    """Return a new opaque refresh token."""
+    return secrets.token_urlsafe(32)
+
+
+def _encode_access_token(user: User) -> str:
+    payload = {"uid": str(user.pk), "ver": user.token_version}
+    return signing.dumps(payload, salt=ACCESS_TOKEN_SALT)
+
+
+def _token_response(user: User, refresh_token: str) -> dict:
+    return {
+        "access_token": _encode_access_token(user),
+        "refresh_token": refresh_token,
+        "token_type": "Bearer",
+        "expires_in": settings.TOKEN_ACCESS_LIFETIME_SECONDS,
+    }
+
+
+def account_for_access_token(raw_token: str) -> User | None:
+    """Resolve the live, active user behind a signed access token (R4)."""
+    try:
+        payload = signing.loads(
+            raw_token,
+            salt=ACCESS_TOKEN_SALT,
+            max_age=settings.TOKEN_ACCESS_LIFETIME_SECONDS,
+        )
+    except signing.BadSignature:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    user_id = payload.get("uid")
+    version = payload.get("ver")
+    if not isinstance(user_id, str) or not isinstance(version, int):
+        return None
+    try:
+        user = User.objects.filter(pk=user_id).first()
+    except (ValidationError, InvalidId, ValueError, TypeError):
+        return None
+    if user is None or not user.is_active or user.token_version != version:
+        return None
+    return user
+
+
+def issue_token_pair(user: User) -> dict:
+    """Create a token family and its first refresh token (R2, R10, R11)."""
+    now = timezone.now()
+    expires_at = now + timedelta(seconds=settings.TOKEN_REFRESH_LIFETIME_SECONDS)
+    TokenFamily.objects.filter(user_id=user.pk, expires_at__lte=now).delete()
+    family = TokenFamily.objects.create(user_id=user.pk, expires_at=expires_at)
+    raw_refresh = generate_refresh_token()
+    RefreshToken.objects.create(
+        family=family,
+        token_hash=hash_token(raw_refresh),
+        expires_at=expires_at,
+    )
+    return _token_response(user, raw_refresh)
+
+
+def revoke_all_token_families(user_id: ObjectId) -> None:
+    """Revoke every token family belonging to one account."""
+    TokenFamily.objects.filter(user_id=user_id, revoked_at__isnull=True).update(
+        revoked_at=timezone.now()
+    )
+
+
+def _bump_token_version_and_revoke(user_id: ObjectId) -> None:
+    """Cut off every credential issued before a password change or deactivation."""
+    User.objects.filter(pk=user_id).update(token_version=F("token_version") + 1)
+    revoke_all_token_families(user_id)
+
+
+def update_profile(user: User, data: dict) -> tuple[User, dict | None]:
+    """Save the caller's own profile and rotate credentials on password change."""
+    serializer = AccountProfileSerializer(user, data=data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    password_changed = "password" in serializer.validated_data
+    user_id = user.pk
+
+    def operation() -> tuple[User, dict | None]:
+        with atomic():
+            target = User.objects.filter(pk=user_id).first()
+            if target is None:
+                raise Http404
+            saved = serializer.save()
+            pair = None
+            if password_changed:
+                _bump_token_version_and_revoke(user_id)
+                saved.refresh_from_db()
+                pair = issue_token_pair(saved)
+            return saved, pair
+
+    saved, pair = retry_on_conflict(operation)
+    saved.refresh_from_db()
+    return saved, pair
 
 
 def create_account(actor: User, data: dict) -> User:
@@ -40,12 +161,14 @@ def create_account(actor: User, data: dict) -> User:
     return user
 
 
-def update_account(actor: User, user: User, data: dict) -> User:
+def update_account(actor: User, user: User, data: dict) -> tuple[User, dict | None]:
     """Change one account, guarding the last admin and the actor's limits.
 
     The guard reads a count and the save writes, so both run in one transaction
     with the guard row bumped first. That is what stops two concurrent removals
-    from leaving zero admins (FR-027).
+    from leaving zero admins (FR-027). A password change or a deactivation also
+    bumps the token version and revokes every family in that transaction, so old
+    credentials die at once (FR-007A, FR-007B).
     """
     require_account_change(actor, user)
     serializer = AccountWriteSerializer(
@@ -55,9 +178,12 @@ def update_account(actor: User, user: User, data: dict) -> User:
     new_role = serializer.validated_data.get("role", user.role)
     new_is_active = serializer.validated_data.get("is_active", user.is_active)
     keeps_admin = keeps_admin_scope(new_role, new_is_active)
+    password_changed = "password" in serializer.validated_data
+    deactivating = serializer.validated_data.get("is_active") is False
+    actor_id = actor.pk
     user_id = user.pk
 
-    def operation():
+    def operation() -> tuple[User, dict | None]:
         with atomic():
             target = User.objects.filter(pk=user_id).first()
             if target is None:
@@ -67,11 +193,17 @@ def update_account(actor: User, user: User, data: dict) -> User:
             saved = serializer.save()
             if is_regional_manager(saved):
                 assign_all_stores_to_regional_manager(saved)
-            return saved
+            pair = None
+            if password_changed or deactivating:
+                _bump_token_version_and_revoke(user_id)
+                saved.refresh_from_db()
+                if password_changed and actor_id == user_id:
+                    pair = issue_token_pair(saved)
+            return saved, pair
 
-    saved = retry_on_conflict(operation)
+    saved, pair = retry_on_conflict(operation)
     saved.refresh_from_db()
-    return saved
+    return saved, pair
 
 
 def create_employee(actor: User, data: dict) -> Employee:
@@ -163,6 +295,71 @@ def employee_store_ids(employee_id: ObjectId) -> list[ObjectId] | None:
         User.objects.filter(pk=user_id).values_list("store_ids", flat=True).first()
     )
     return list(store_ids or [])
+
+
+def renew_token_pair(raw_token: str) -> dict:
+    """Rotate a refresh token inside one transaction (R3, FR-011 to FR-016).
+
+    The conditional update on ``spent_at`` is the guard: a zero update count
+    means the token was already spent, so the whole family is revoked and the
+    caller refused. The revocation commits before the refusal is raised.
+    """
+    token_hash = hash_token(raw_token)
+
+    def operation() -> dict | None:
+        now = timezone.now()
+        with atomic():
+            record = (
+                RefreshToken.objects.filter(token_hash=token_hash)
+                .select_related("family")
+                .first()
+            )
+            if record is None:
+                return None
+            family = record.family
+            user = User.objects.filter(pk=family.user_id).first()
+            if (
+                family.revoked_at is not None
+                or family.expires_at <= now
+                or user is None
+                or not user.is_active
+            ):
+                return None
+            spent = RefreshToken.objects.filter(
+                pk=record.pk, spent_at__isnull=True
+            ).update(spent_at=now)
+            if spent == 0:
+                TokenFamily.objects.filter(
+                    pk=family.pk, revoked_at__isnull=True
+                ).update(revoked_at=now)
+                return None
+            raw_replacement = generate_refresh_token()
+            RefreshToken.objects.create(
+                family=family,
+                token_hash=hash_token(raw_replacement),
+                expires_at=family.expires_at,
+            )
+            return _token_response(user, raw_replacement)
+
+    pair = retry_on_conflict(operation)
+    if pair is None:
+        raise InvalidRefreshToken
+    return pair
+
+
+def revoke_token_family(raw_token: str) -> None:
+    """Revoke the family a refresh token belongs to, if one matches."""
+    token_hash = hash_token(raw_token)
+    family_id = (
+        RefreshToken.objects.filter(token_hash=token_hash)
+        .values_list("family_id", flat=True)
+        .first()
+    )
+    if family_id is None:
+        return
+    TokenFamily.objects.filter(pk=family_id, revoked_at__isnull=True).update(
+        revoked_at=timezone.now()
+    )
 
 
 def _update_store_ids(user_id: ObjectId, store_ids: list[ObjectId]) -> None:

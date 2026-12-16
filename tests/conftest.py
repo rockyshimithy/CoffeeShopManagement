@@ -6,14 +6,17 @@ connection: the tests talk to the same MongoDB the app uses.
 """
 
 import itertools
+import logging
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from bson import ObjectId
+from rest_framework.response import Response
 from rest_framework.test import APIClient
 
 from apps.catalog.models import Product
+from apps.identity import services as identity_services
 from apps.identity.models import Employee, User
 from apps.inventory.models import EventKind, Movement, Pool, Stock, StockEvent
 from apps.stores.models import Store
@@ -140,17 +143,117 @@ def make_online_stock(db):
     return _make
 
 
+class TokenLeakGuard(logging.Handler):
+    """Collect issued and presented tokens and flag any that reach the logs."""
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.DEBUG)
+        self._tokens: set[str] = set()
+        self.leaks: list[str] = []
+
+    def register(self, *tokens: str) -> None:
+        for token in tokens:
+            if token:
+                self._tokens.add(token)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        message = record.getMessage()
+        for token in self._tokens:
+            if token in message:
+                self.leaks.append(message)
+                break
+
+
+_TOKEN_GUARD = TokenLeakGuard()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def token_log_guard():
+    """Attach the session log scanner and fail if any token reached a log."""
+    root = logging.getLogger()
+    root.addHandler(_TOKEN_GUARD)
+    yield _TOKEN_GUARD
+    root.removeHandler(_TOKEN_GUARD)
+    assert not _TOKEN_GUARD.leaks, f"tokens reached the logs: {_TOKEN_GUARD.leaks[:3]}"
+
+
+@pytest.fixture(autouse=True)
+def _clear_throttle_cache():
+    """Keep auth throttle counters from leaking across tests."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture
+def record_tokens():
+    """Register tokens the session log guard must never see."""
+
+    def _record(*tokens: str) -> None:
+        _TOKEN_GUARD.register(*tokens)
+
+    return _record
+
+
 @pytest.fixture
 def api_client():
     return APIClient()
 
 
 @pytest.fixture
-def as_user(api_client):
-    """Sign a client in through a real session, without the login endpoint."""
+def use_token(record_tokens):
+    """Put a bearer token on a client, registering it with the log guard."""
 
-    def _login(user):
-        api_client.force_login(user)
+    def _use(token: str, client: APIClient | None = None) -> APIClient:
+        record_tokens(token)
+        target = client or APIClient()
+        target.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        return target
+
+    return _use
+
+
+@pytest.fixture
+def sign_in(api_client, record_tokens):
+    """Sign in through the endpoint and register the issued tokens."""
+
+    def _sign_in(email: str, password: str = PASSWORD) -> Response:
+        response = api_client.post(
+            "/api/auth/login/", {"email": email, "password": password}, format="json"
+        )
+        if response.status_code == 200:
+            record_tokens(response.data["access_token"], response.data["refresh_token"])
+        return response
+
+    return _sign_in
+
+
+@pytest.fixture
+def renew(api_client, record_tokens):
+    """Renew through the endpoint and register presented and issued tokens."""
+
+    def _renew(raw_token: str) -> Response:
+        record_tokens(raw_token)
+        response = api_client.post(
+            "/api/auth/refresh/", {"refresh_token": raw_token}, format="json"
+        )
+        if response.status_code == 200:
+            record_tokens(response.data["access_token"], response.data["refresh_token"])
+        return response
+
+    return _renew
+
+
+@pytest.fixture
+def as_user(api_client, use_token, record_tokens):
+    """Authenticate the shared client with an access token issued by identity."""
+
+    def _login(user: User) -> APIClient:
+        pair = identity_services.issue_token_pair(user)
+        record_tokens(pair["refresh_token"])
+        use_token(pair["access_token"], api_client)
         return api_client
 
     return _login

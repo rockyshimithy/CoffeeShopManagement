@@ -17,6 +17,7 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=32, choices=Role.choices)
     store_ids = ArrayField(ObjectIdField(), default=list)
+    token_version = models.PositiveIntegerField(default=0)
 
     objects = UserManager()
 
@@ -29,15 +30,58 @@ class User(AbstractUser):
             models.Index(fields=["role", "is_active"]),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.email
+
+
+class TokenFamily(models.Model):
+    """One credential event: sign in or self-service password change.
+
+    The family owns the fixed absolute deadline and revocation, so revoking a
+    family refuses every token issued under it (R2, R10).
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="token_families"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["expires_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"TokenFamily {self.pk} for user {self.user_id}"
+
+
+class RefreshToken(models.Model):
+    """One opaque refresh token, stored only as its SHA-256 hex digest."""
+
+    family = models.ForeignKey(
+        TokenFamily, on_delete=models.CASCADE, related_name="refresh_tokens"
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    spent_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["expires_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"RefreshToken {self.pk} in family {self.family_id}"
 
 
 class Employee(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="employee")
     hire_date = models.DateField()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.user} ({self.hire_date})"
 
 
@@ -53,5 +97,5 @@ class AdminGuard(models.Model):
     key = models.CharField(max_length=16, unique=True, default="last-admin")
     revision = models.PositiveIntegerField(default=0)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.key}: {self.revision}"

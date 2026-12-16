@@ -1,15 +1,35 @@
-from rest_framework.authentication import (
-    SessionAuthentication as DRFSessionAuthentication,
-)
+"""DRF transport adapter for bearer access tokens (R4, R9).
+
+The token itself is validated by the identity context. This module only reads
+the header, delegates, and raises the 401 challenge.
+"""
+
+from rest_framework.authentication import BaseAuthentication, get_authorization_header
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.request import Request
+
+from apps.identity import services as identity_services
+from apps.identity.models import User
+
+INVALID_TOKEN = "Invalid or expired access token."
 
 
-class SessionAuthentication(DRFSessionAuthentication):
-    """Session auth that answers 401, not 403, when no session exists.
+class BearerAuthentication(BaseAuthentication):
+    """Authenticate ``Authorization: Bearer <token>`` against identity."""
 
-    DRF only sends 401 when an authenticator offers a challenge. Without a
-    challenge header, an anonymous request is answered 403, which the API
-    contract forbids: a missing or invalid session must return 401.
-    """
+    keyword = b"bearer"
 
-    def authenticate_header(self, request):
-        return "Session"
+    def authenticate(self, request: Request) -> tuple[User, str] | None:
+        header = get_authorization_header(request).split()
+        if not header or header[0].lower() != self.keyword:
+            return None
+        if len(header) != 2:
+            raise AuthenticationFailed(INVALID_TOKEN)
+        raw_token = header[1].decode("utf-8", errors="ignore")
+        user = identity_services.account_for_access_token(raw_token)
+        if user is None:
+            raise AuthenticationFailed(INVALID_TOKEN)
+        return (user, raw_token)
+
+    def authenticate_header(self, request: Request) -> str:
+        return "Bearer"

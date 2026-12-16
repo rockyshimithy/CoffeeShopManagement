@@ -6,6 +6,7 @@ import pytest
 from django.db import connections
 from rest_framework.test import APIClient
 
+from apps.identity import services as identity_services
 from apps.identity.models import Employee, User
 from apps.workforce.models import Shift
 
@@ -504,10 +505,11 @@ def test_second_admin_may_be_deactivated(as_user, admin, make_user):
 
 
 def test_deactivated_account_is_refused_on_the_next_request(
-    as_user, api_client, second_client, admin, barista
+    as_user, api_client, second_client, admin, barista, use_token
 ):
     as_user(barista)
-    second_client.force_login(admin)
+    pair = identity_services.issue_token_pair(admin)
+    use_token(pair["access_token"], second_client)
 
     deactivate = second_client.patch(
         detail_url(barista), {"is_active": False}, format="json"

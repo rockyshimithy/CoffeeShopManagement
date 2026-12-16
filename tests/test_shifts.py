@@ -8,6 +8,7 @@ from django.db import DatabaseError, connections
 from rest_framework.test import APIClient
 
 import apps.workforce.services as workforce_services
+from apps.identity import services as identity_services
 from apps.identity.models import User
 from apps.workforce.models import Shift
 from core.transactions import retry_on_conflict as real_retry
@@ -456,10 +457,11 @@ def test_two_concurrent_overlapping_creates_keep_one_shift(
 
     monkeypatch.setattr(Shift.objects, "create", gated_create)
     monkeypatch.setattr(workforce_services, "retry_on_conflict", observing_retry)
+    pair = identity_services.issue_token_pair(manager)
 
     def post_shift(finished=None):
         client = APIClient()
-        client.force_login(manager)
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {pair['access_token']}")
         try:
             response = client.post(SHIFTS, payload(profile, downtown), format="json")
             with lock:
