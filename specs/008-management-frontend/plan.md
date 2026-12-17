@@ -80,8 +80,10 @@ in two tabs produces exactly one renewal request; the deployed pages make zero t
 requests.
 
 **Constraints**: decision 41 bearer tokens, memory access token, local storage refresh token,
-one shared renewal across tabs, text-only rendering, no third-party runtime scripts, and the CSP
-header with meta fallback; decision 43 independent static site deploy with a configured
+one shared renewal across tabs, text-only rendering, no third-party runtime scripts, the CSP
+header with meta fallback, and a fixed `img-src 'self'` policy (decision 41's per-deployment
+`img-src` input is narrowed because FR-043 allows only own-origin assets and product images are
+out of scope); decision 43 independent static site deploy with a configured
 absolute API origin and TLS; decision 45 one canonical token file, CSS variables, and no raw
 colour values outside token files in management files with shop and 3D untouched; no backend API or permission
 change; project time zone UTC for displayed instants, shift input, and report day bounds; every

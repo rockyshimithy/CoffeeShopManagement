@@ -96,7 +96,7 @@ of scope. A configured image origin would permit a network source that no manage
   `refresh_token` fields removed.
 - The epoch strictly increases on each session write (sign in, renewal, password change).
 - The `Authorization` header is `Bearer <accessToken>` on protected API calls only. API requests
-  use `credentials: "omit"`. Login, renewal, and logout send no bearer token.
+  use `credentials: "omit"`. Sign-in, renewal, and sign-out requests send no bearer token.
 
 ### Sign in, restore, renewal, sign out
 
@@ -128,7 +128,7 @@ of scope. A configured image origin would permit a network source that no manage
    `The server could not complete the request. Select Retry to try again.` with a manual `Retry`
    control, sends no further request until `Retry` is pressed, and does not loop.
 7. Sign out sends the stored refresh token to `POST /api/auth/logout/`, removes the storage key,
-   clears memory and screen data, broadcasts `signed-out`, and routes to `#/sign-in`. If logout
+   clears memory and screen data, broadcasts `signed-out`, and routes to `#/sign-in`. If sign-out
    cannot reach the API, local state is still cleared, the user reaches sign in, and a notice
    says server revocation could not be confirmed. Every other open tab receives `signed-out` and
    clears its session immediately; an already in-flight request may still finish.
@@ -349,11 +349,13 @@ showing the stored name, quantity, unit, and unit price from the API. Pagination
 - `design-tokens/palette.css` is the only file in the repository edited for the six palette
   roles. Management source and built non-token files use only `var(--color-primary)`,
   `var(--color-secondary)`, `var(--color-dark-anchor)`, `var(--color-neutral)`,
-  `var(--color-text)`, and `var(--color-accent)` for colour, plus non-colour keywords where
-  needed. No raw colour literal appears in `management/src/` or in built management files other
-  than the copied `dist/palette.css`.
+  `var(--color-text)`, and `var(--color-accent)` for colour, plus the non-colour keywords
+  `transparent` and `currentColor` where needed. Apart from those two keywords, no raw colour
+  literal appears in `management/src/` or in built management files other than the copied
+  `dist/palette.css`.
 - `tests/test_management_frontend.py` asserts: the canonical file defines the six expected
-  variables; management source and built non-token files contain no colour literal; management
+  variables; management source and built non-token files contain no colour literal apart from
+  `transparent` and `currentColor`; management
   source contains none of `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`,
   `eval`, `new Function`, `.style.`, or `setAttribute("style"`; every export in
   `management/src/*.js` and `management/src/screens/*.js` has a JSDoc block directly above it
@@ -379,7 +381,7 @@ serving the built artifact. Its required coverage:
   two tabs hitting expiry at the same moment produce exactly one refresh request and no refresh
   reuse revocation; sign out in one tab clears the other tab.
 - Every API request carries no `Cookie` header and the browser context stores no cookies,
-  matching `credentials: "omit"` on protected, login, renewal, and logout requests.
+  matching `credentials: "omit"` on protected, sign-in, renewal, and sign-out requests.
 - The local storage session object contains only `refreshToken` and `epoch`; the access token is
   absent from local storage, session storage, page text, URL, console messages, and error text.
 - Barista sees no write controls; manager sees only own store choices; a manager opening a

@@ -61,3 +61,13 @@
   merges FR-044 into FR-043 and renumbers the remaining requirements; D3 narrows FR-013 to
   error handling and leaves FR-015 as the text safety rule; I3 uses "colour" for prose and
   leaves identifiers verbatim.
+- Refinement 2026-12-17, after the 2026-12-17 rerun 3 analyze report: I1 narrows FR-005 to a
+  401 renewal failure and records 429, 5xx, and network renewal failures as keep-session cases
+  with manual `Retry`; I4 changes US8 scenario 5 to "rebuilt, then reloaded"; I5 records the
+  fixed `img-src 'self'` deviation from decision 41 in FR-044; U1 exempts `transparent` and
+  `currentColor` from the raw colour rule in SC-009; I6 uses sign-in and sign-out prose in the
+  contract and task text. Checklist items remain complete.
+- Follow-up refinement 2026-12-17: C1 adds the decimal and UTC offset browser case to T036 with
+  FR-018; D1 shortens the repeated FR-017 task prose to "per FR-017"; I7 makes the CI scaffold
+  non-blocking until T044 and uses "blocking CI job"; I8 keeps the T008 task ID gap for stable
+  IDs.
