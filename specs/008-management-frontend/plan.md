@@ -87,7 +87,7 @@ colour values outside token files in management files with shop and 3D untouched
 change; project time zone UTC for displayed instants, shift input, and report day bounds; every
 list paginated; no HTML sinks, inline scripts, inline styles, or inline event handlers.
 
-**Scale/Scope**: eleven hash routes covering ten screens plus the history subroute, six palette
+**Scale/Scope**: eleven hash routes covering eleven screens, one of them a history subroute, six palette
 variables, one canonical token file, one static artifact, one development dependency, one new
 source assert file, one new browser suite, one new CI job, and zero backend migrations or
 routes.
@@ -123,7 +123,7 @@ triggers, role map, and deploy header are recorded in the contract and quickstar
 
 | Decision | Why it is not simpler |
 |---|---|
-| One development dependency, `@playwright/test` | FR-047 and SC-013 require an automated browser suite for rules pytest cannot see, including hidden controls, markup safety, CSP, origin allowlisting, cross-tab renewal, and sign-out clearing other tabs. It is pinned exact, is development and CI only, and never ships in `dist/`. A manual checklist or an assertionless browser CLI cannot gate CI. |
+| One development dependency, `@playwright/test` | FR-046 and SC-013 require an automated browser suite for rules pytest cannot see, including hidden controls, markup safety, CSP, origin allowlisting, cross-tab renewal, and sign-out clearing other tabs. It is pinned exact, is development and CI only, and never ships in `dist/`. A manual checklist or an assertionless browser CLI cannot gate CI. |
 | `design-tokens/palette.css` at the repository root | Decision 45 requires one canonical token file for all frontends. A shared file copied into the management artifact is simpler than duplicating values in stylesheets and lets the later shop and 3D retrofits consume one source. |
 | One shared exact-origin validator module, `management/src/origin.js` | `build.mjs`, `serve.mjs`, and `main.js` must enforce the same exact-origin rule. One plain ES module imported by Node and the browser keeps the rule in one place with no dependency. |
 | Hash routing instead of History API routing | A host-neutral static site cannot assume server rewrite rules. Hash routes work from any static path with no hosting configuration and still support reload and browser back and forward. |
@@ -265,7 +265,7 @@ presentation map, and confirms no server data model changes.
 | FR-039, FR-040 | `screens/orders.js`, `permissions.js`, `tests/orders.spec.js`, `tests/permissions.spec.js` |
 | FR-041 | `design-tokens/palette.css`, `build.mjs`, `src/styles.css`, `src/index.html`, `tests/test_management_frontend.py` |
 | FR-042 | No edits under `src/apps/shop` or `3d-cafe`; `quickstart.md` step 4; build input check in `tests/test_management_frontend.py` |
-| FR-043, FR-044 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `src/main.js`, `src/index.html`, `tests/security.spec.js` |
-| FR-045 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `tests/security.spec.js` |
-| FR-046 | `api.js`, `session.js`, `tests/auth.spec.js`, `tests/security.spec.js` |
-| FR-047 | `management/playwright.config.js`, `management/tests/**`, `management/package.json`, `.github/workflows/ci.yml`, `quickstart.md` |
+| FR-043 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `src/main.js`, `src/index.html`, `tests/security.spec.js` |
+| FR-044 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `tests/security.spec.js` |
+| FR-045 | `api.js`, `session.js`, `tests/auth.spec.js`, `tests/security.spec.js` |
+| FR-046 | `management/playwright.config.js`, `management/tests/**`, `management/package.json`, `.github/workflows/ci.yml`, `quickstart.md` |

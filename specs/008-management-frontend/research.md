@@ -285,7 +285,7 @@ in CI.
 
 **Alternatives considered**: agent-browser as the CI runner (no assertions and no test runner);
 Playwright across three engines (extra browser downloads for no stated browser matrix);
-manual checklist only (contradicts the clarified FR-047 and SC-013); Selenium or Puppeteer (more
+manual checklist only (contradicts the clarified FR-046 and SC-013); Selenium or Puppeteer (more
 setup for the same job).
 
 ## R12. Verification layers: source asserts in pytest and a dedicated management CI job

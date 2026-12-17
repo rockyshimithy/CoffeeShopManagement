@@ -6,13 +6,13 @@
 
 **Status**: Draft
 
-**Input**: User description: "M7 management platform frontend from docs/MACRO.md section 6: the staff screens as their own static frontend calling the staff API with bearer tokens from decision 41, using the shared six color palette from decision 45 through one canonical token file, and the management deploy. Decision 8 puts M7 before M6. The backend auth slice shipped in 007."
+**Input**: User description: "M7 management platform frontend from docs/MACRO.md section 6: the staff screens as their own static frontend calling the staff API with bearer tokens from decision 41, using the shared six colour palette from decision 45 through one canonical token file, and the management deploy. Decision 8 puts M7 before M6. The backend auth slice shipped in 007."
 
 ## Clarifications
 
 ### Session 2026-12-16
 
-- Q: When one tab signs out, should the management frontend immediately clear the session in every other open tab, or should those tabs keep working until their current access token expires? → A: Sign out broadcasts a shared session-ended signal that clears every open tab's tokens, profile, and cached screen data immediately. An already in-flight request may still finish, and the API keeps accepting the old access token until its short lifetime ends.
+- Q: When one tab signs out, should the management frontend immediately clear the session in every other open tab, or should those tabs keep working until their current access token expires? → A: Sign out broadcasts a shared session-ended signal that clears every open tab's tokens, profile, and cached screen data immediately. An already in-flight request may still finish, and the API keeps accepting the old access token until its short lifetime ends (the lifetime comes from the 007 backend `TOKEN_ACCESS_LIFETIME_SECONDS` setting, pinned to 10 seconds in the browser test).
 - Q: Does "the management deploy is created in this milestone" mean a host-neutral deploy artifact and configuration in the repository, or an actual live deployment to a named hosting provider? → A: Deliver a host-neutral static artifact with deployment configuration and instructions, verified locally on a static server. No live hosting provider account, credential, or public URL is in scope.
 - Q: Should this feature verify its browser-side behavior with a new automated browser test suite, or keep the project's existing pattern of source checks plus one written manual checklist? → A: Add a development and CI browser automation dependency and end-to-end tests for the client-side rules: sign-in and renewal, shared renewal across tabs, sign-out clearing other tabs, role-gated controls, forbidden messages, markup rendered as text, CSP, only configured API origin called, and no third-party requests. Runtime stays dependency-free.
 
@@ -20,7 +20,7 @@
 
 ### User Story 1 - A staff member signs in, keeps the session, and signs out (Priority: P1)
 
-A staff member opens the management site on its own origin, enters their email and password, and lands on the application with their profile, role, and store assignments. They stay signed in across page reloads and through the short access token lifetime without typing credentials again, and they can sign out from any tab.
+A staff member opens the management site on its own origin, enters their email and password, and lands on the application with their profile, role, and store assignments. They stay signed in across page reloads and through the short access token lifetime (10 seconds in the browser test, from the 007 backend `TOKEN_ACCESS_LIFETIME_SECONDS` setting) without typing credentials again, and they can sign out from any tab.
 
 **Why this priority**: No screen can be used without a working signed-in session. This story consumes the bearer token backend from 007 and proves the session lifecycle end to end.
 
@@ -119,13 +119,13 @@ Staff read stock rows for their stores, page through low stock items, and open o
 6. **Given** a pool and movement form, **When** the actor selects a pool, **Then** only movement types valid for that pool are offered and a branch pool never offers a sale; a count form carries no direction or quantity.
 7. **Given** a movement larger than current stock or an instant earlier than the newest count, **When** it is submitted, **Then** the API's validation message is shown, the form keeps the entry, and no stock number changes.
 8. **Given** a barista, **When** they open stock, low stock, history, or item events, **Then** the records are readable and no movement or count control is offered.
-9. **Given** a stock record outside the actor's stores, **When** it is requested by address, **Then** the API's forbidden message is shown and no stock or event field is displayed.
+9. **Given** a stock row outside the actor's stores, **When** it is requested by address, **Then** the API's forbidden message is shown and no stock or event field is displayed.
 
 ---
 
 ### User Story 6 - Staff read the waste report and activity feed (Priority: P2)
 
-A staff member chooses a date range and optional store and item filters on the waste report, seeing every waste event and the per-item and grand totals the API returns. They open the activity feed and read the newest stock changes across items in one paged timeline, with deliveries, sales, waste, and counts mixed together.
+A staff member chooses a date range and optional store and product filters on the waste report, seeing every waste event and the per-item and grand totals the API returns. They open the activity feed and read the newest stock changes across items in one paged timeline, with deliveries, sales, waste, and counts mixed together.
 
 **Why this priority**: Both reads are named in the M7 exit criteria and make the recorded movements and counts observable across items.
 
@@ -161,7 +161,7 @@ An admin or regional manager who reaches every store opens the staff order list 
 
 ### User Story 8 - The management site deploys on its own origin with the shared palette (Priority: P2)
 
-The management frontend ships as its own static site deployment with the API origin configured per deploy, a Content Security Policy present on responses, and all data rendered as text. Every management screen uses the shared six color palette from the single canonical token file. The shop and 3D cafe are not changed.
+The management frontend ships as its own static site deployment with the API origin configured per deploy, a Content Security Policy present on responses, and all data rendered as text. Every management screen uses the shared six colour palette from the single canonical token file. The shop and 3D cafe are not changed.
 
 **Why this priority**: The M7 milestone includes the management deploy and makes this the first frontend to add and apply the shared palette under decision 45. Without it the screens exist only on a developer machine.
 
@@ -172,7 +172,7 @@ The management frontend ships as its own static site deployment with the API ori
 1. **Given** a fresh deploy configuration naming the API origin and the frontend origin, **When** the site is served, **Then** the sign-in screen loads, calls only the configured API origin for JSON, and loads only its own static assets.
 2. **Given** the deployed pages, **When** response headers are read, **Then** the Content Security Policy is present, and the page includes the meta fallback for the directives that support it.
 3. **Given** a product, employee, account, store, or note name containing markup characters, **When** it is displayed on any screen or error message, **Then** the characters appear literally as text and no script runs.
-4. **Given** a management screen, **When** its colors are inspected, **Then** every color comes from the six shared palette roles through the canonical token file, with no raw color values in management markup, styles, or scripts.
+4. **Given** a management screen, **When** its colours are inspected, **Then** every colour comes from the six shared palette roles through the canonical token file, with no raw colour values in management markup, styles, or scripts.
 5. **Given** a palette change in the canonical token file, **When** the management site is rebuilt or reloaded, **Then** the new palette applies without editing any other management file.
 6. **Given** this feature's changes, **When** the shop and 3D cafe files are compared with their prior state, **Then** neither surface was modified for the palette.
 7. **Given** the deployed site, **When** the browser console and network panel are inspected during normal use, **Then** there are no third-party requests, no CSP violations, and no tokens in URLs or logged output.
@@ -185,7 +185,7 @@ The management frontend ships as its own static site deployment with the API ori
 - Renewal fails because another tab already rotated the refresh token and revoked the family after a reuse race. The site clears the session and returns to sign in.
 - Two tabs open and one signs out. Every other open tab clears its session immediately through the shared browser session signal and returns to sign in; an already in-flight request may still finish.
 - Browser storage contains a missing, corrupted, or unknown refresh token. The site discards it and shows sign in, not a crash loop.
-- The API cannot be reached during a renewal or a screen load. The site shows a clear connection message with a manual retry and does not loop requests.
+- The API cannot be reached during a renewal or a screen load. The site shows the fixed connection message `Cannot reach the server. Check your connection and select Retry.` from contract section 3 with a manual `Retry` control and does not loop requests.
 - Sign out is requested while the API is unreachable. The site clears local credentials anyway and says server revocation could not be confirmed.
 - A user changes their own password from the profile. The returned pair replaces stored credentials and the user stays signed in; other devices lose their sessions on their next request.
 - An admin changes another account's password. The admin's own session continues and the target account is forced to sign in next time.
@@ -210,16 +210,16 @@ The management frontend ships as its own static site deployment with the API ori
 - **FR-004**: On a page reload or a new tab with a stored refresh token, the site MUST restore the signed-in session without asking for credentials while the refresh token remains valid.
 - **FR-005**: A protected request refused as unauthenticated because the access token expired MUST trigger at most one renewal and one retry of that request. A failed renewal MUST clear the local session and return to sign in with a session-ended notice, with no retry loop.
 - **FR-006**: All tabs and windows of one browser session MUST coordinate renewal so that only one renewal request presents the refresh token at a time, and every tab adopts the returned pair before retrying.
-- **FR-007**: Sign out MUST submit the refresh token to the sign-out route, clear the access token, refresh token, cached profile, and cached screen data, and return to sign in. A successful sign out MUST broadcast a shared session-ended signal so every other open tab clears its tokens, profile, and cached screen data immediately. An already in-flight request may finish, and the API still accepts the old access token until its short lifetime ends. If the API cannot be reached, local credentials MUST still be cleared and the user MUST be told revocation was not confirmed.
+- **FR-007**: Sign out MUST submit the refresh token to the sign-out route, clear the access token, refresh token, cached profile, and cached screen data, and return to sign in. A successful sign out MUST broadcast a shared session-ended signal so every other open tab clears its tokens, profile, and cached screen data immediately. An already in-flight request may finish, and the API still accepts the old access token until its short lifetime ends (the lifetime comes from the 007 backend `TOKEN_ACCESS_LIFETIME_SECONDS` setting, pinned to 10 seconds in the browser test). If the API cannot be reached, local credentials MUST still be cleared and the user MUST be told revocation was not confirmed.
 - **FR-008**: A self-service password change MUST replace stored credentials with the fresh token pair returned by the API and keep the caller signed in. A password change by an admin for another account MUST leave the admin's session unchanged and MUST NOT display token fields for the target.
 - **FR-009**: A throttled sign-in or renewal response MUST show the throttled message, stop automatic retries, and display no token or account data.
-- **FR-010**: The site MUST treat the API as the only authority for authentication and authorization. It MUST NOT fall back to cached or hardcoded data when the API refuses a request.
+- **FR-010**: The site MUST treat the API as the only authority for authentication and authorization. When the API refuses a request, the site MUST show the refusal and MUST NOT fall back to cached or hardcoded data for that request.
 
 **Role and store presentation**
 
 - **FR-011**: Navigation and action controls MUST reflect the signed-in user's role and store assignments from the API profile. A control for an action the role may not perform MUST be absent, while read screens allowed by the role remain usable.
 - **FR-012**: Creation and edit forms MUST offer only the roles, stores, accounts, pools, and movement types the actor may use. The API refusal remains final when a form submits a value the actor may not assign.
-- **FR-013**: Forbidden, validation, and throttled responses MUST display the API's message as text. Validation errors MUST be shown with their fields, existing form values MUST remain, and no success state MAY appear for a refused request.
+- **FR-013**: Forbidden, validation, and throttled responses MUST display the API's message in the alert region or beside the affected fields. Validation errors MUST be shown with their fields, existing form values MUST remain, and no success state MAY appear for a refused request.
 - **FR-014**: Destructive actions, including deleting a shift, deleting a store, deactivating an account, and deleting an account, MUST ask for confirmation naming the record before sending the request.
 - **FR-015**: All data returned by the API, including names, addresses, notes, error details, and profile fields, MUST be rendered as text. The site MUST NOT build HTML from API data and MUST follow the browser safety rules in decision 41 on every screen.
 - **FR-016**: Every list MUST use the API's pagination with next and previous navigation, preserve active filters across pages, and show an empty state for an empty result instead of an error.
@@ -274,16 +274,15 @@ The management frontend ships as its own static site deployment with the API ori
 
 **Palette, safety, and deploy**
 
-- **FR-041**: One canonical token file in the repository MUST define the six color palette from decision 45. The management frontend MUST consume every color through CSS variables from that source and MUST NOT contain raw color values in its own markup, styles, or scripts. Changing the palette MUST require edits only to the canonical token file.
+- **FR-041**: One canonical token file in the repository MUST define the six colour palette from decision 45. The management frontend MUST consume every colour through CSS variables from that source and MUST NOT contain raw colour values in its own markup, styles, or scripts. Changing the palette MUST require edits only to the canonical token file.
 - **FR-042**: This feature MUST NOT change the shop or the 3D cafe for the palette.
-- **FR-043**: The management frontend MUST be its own static site deploy, separate from the API and the shop, with the API origin supplied by deployment configuration without a code change. This feature MUST deliver a host-neutral static artifact with deployment configuration and instructions, verified on a local static server, without a live hosting provider account or public URL. It MUST call only the configured API origin for JSON and its own origin for static assets.
-- **FR-044**: The management site MUST load no third-party scripts, fonts, analytics, or other network resources.
-- **FR-045**: Every deployed management page MUST carry the Content Security Policy from decision 41 as a response header, with the meta fallback for the directives that support it, and the site MUST work under that policy with no inline scripts, inline styles, inline event handlers, `eval`, or `new Function`.
-- **FR-046**: On protected requests, the access token MUST appear only in the `Authorization` header; login, renewal, and logout send no bearer token. Every API request MUST NOT rely on cross-origin cookies or other credentials.
+- **FR-043**: The management frontend MUST be its own static site deploy, separate from the API and the shop, with the API origin supplied by deployment configuration without a code change. This feature MUST deliver a host-neutral static artifact with deployment configuration and instructions, verified on a local static server, without a live hosting provider account or public URL. It MUST call only the configured API origin for JSON and its own origin for static assets, and MUST load no third-party scripts, fonts, analytics, or other network resources.
+- **FR-044**: Every deployed management page MUST carry the Content Security Policy from decision 41 as a response header, with the meta fallback for the directives that support it, and the site MUST work under that policy with no inline scripts, inline styles, inline event handlers, `eval`, or `new Function`.
+- **FR-045**: On protected requests, the access token MUST appear only in the `Authorization` header; login, renewal, and logout send no bearer token. Every API request MUST NOT rely on cross-origin cookies or other credentials.
 
 **Verification**
 
-- **FR-047**: The feature MUST include an automated browser test suite, run in development and CI, that covers the client-side rules in this specification: sign-in and renewal, shared renewal across tabs, sign-out clearing other tabs, role-gated controls, forbidden messages, markup rendered as text, the Content Security Policy, calls only to the configured API origin, and zero third-party requests. The browser test tooling MUST be a development and CI dependency only and MUST NOT ship in the deployed artifact.
+- **FR-046**: The feature MUST include an automated browser test suite, run in development and CI, that covers the client-side rules in this specification: sign-in and renewal, shared renewal across tabs, sign-out clearing other tabs, role-gated controls, forbidden messages, markup rendered as text, the Content Security Policy, calls only to the configured API origin, and zero third-party requests. The browser test tooling MUST be a development and CI dependency only and MUST NOT ship in the deployed artifact.
 
 ### Key Entities
 
@@ -297,7 +296,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **Stock event**: One recorded movement or count with actor, instant, quantity or counted value, and note.
 - **Waste total**: The per-item and grand totals for waste events in the chosen range.
 - **Order**: One staff-visible online order with reference, status, placed time, total, and embedded item lines.
-- **Palette token file**: The single repository source for the six shared color roles, consumed by the management frontend through CSS variables.
+- **Palette token file**: The single repository source for the six shared colour roles, consumed by the management frontend through CSS variables.
 
 ## Success Criteria *(mandatory)*
 
@@ -311,7 +310,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **SC-006**: The frontend makes network requests only to the configured API origin and its own static origin, with zero third-party requests.
 - **SC-007**: Across normal use, sign-in, renewal, reload, and refusal cases, zero tokens appear in the address, page content, error messages, or console output, and the access token is never written to persistent browser storage.
 - **SC-008**: Two tabs renewing the same expiring session produce exactly one renewal request and trigger no refresh reuse revocation; signing out in one tab clears the session in every other open tab immediately, so no other tab can start another protected request with the old session, and an already in-flight request may finish.
-- **SC-009**: Changing a color in the canonical token file updates all management screens without editing any other management file, zero raw color values exist in management markup, styles, scripts, or built management non-token files, and the shop and 3D cafe show no changes from this feature.
+- **SC-009**: Changing a colour in the canonical token file updates all management screens without editing any other management file, zero raw colour values exist in management markup, styles, scripts, or built management non-token files, and the shop and 3D cafe show no changes from this feature.
 - **SC-010**: A fresh management artifact served from a local static server and configured only with the management origin, the API origin, and the allowed API origin list loads the sign-in screen and completes one authenticated screen read with no code changes, with no live provider account required.
 - **SC-011**: Wrong email and wrong password show the same message, and a throttled sign-in or renewal attempt shows the throttled message with no token or account data displayed.
 - **SC-012**: Every write control a role may not use is absent, and every account, employee, shift, and stock form offers only the roles, stores, accounts, pools, and movement types the API permits.
@@ -323,7 +322,7 @@ The management frontend ships as its own static site deployment with the API ori
 - The five staff roles from decision 5 and the store-scoped access invariant from the constitution remain the authority. A role or store change applies on the next API request.
 - Decision 41 rules apply to this frontend: access token in memory, refresh token in local storage, one shared renewal across tabs, bearer header only, no tokens in logs or URLs, text only rendering, no third-party scripts, and the Content Security Policy header with meta fallback.
 - Decision 43 fixes the deploy shape as an independent static site calling a configured absolute API origin with TLS. The hosting provider stays open, and this feature delivers the static artifact and configuration that any such host can serve. No live provider deployment, account, credential, or public URL is in scope.
-- Decision 45 fixes the six color palette and the single canonical token file. The management frontend adds the token file and applies it. The shop and 3D cafe are not retrofitted in this feature.
+- Decision 45 fixes the six colour palette and the single canonical token file. The management frontend adds the token file and applies it. The shop and 3D cafe are not retrofitted in this feature.
 - Decision 8's 2026-12-16 amendment puts M7 before M6, so portfolio polish stays out of this feature.
 - All staff API operations and permission rules named here already exist after 007 and milestones M0 to M4. No server-side stock, workforce, store, account, catalog, commerce, token, or CORS behavior is changed by this feature.
 - The management frontend is a static site with no server-side rendering. All dynamic data comes from the configured API origin.

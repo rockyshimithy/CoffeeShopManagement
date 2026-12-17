@@ -79,7 +79,7 @@ script, inline style, inline event handler, `eval`, `new Function`, or style att
 code.
 
 Decision 41 takes `img-src` from per-deployment config. For this feature the configured value is
-`'self'` with no separate input: FR-043 and FR-044 require only own-origin static assets and zero
+`'self'` with no separate input: FR-043 requires only own-origin static assets and zero
 third-party requests, the management screens render API data as text, and product images are out
 of scope. A configured image origin would permit a network source that no management screen uses.
 
@@ -371,10 +371,14 @@ serving the built artifact. Its required coverage:
 - Reload restores the session; access token expiry causes one renewal and one successful retry;
   two tabs hitting expiry at the same moment produce exactly one refresh request and no refresh
   reuse revocation; sign out in one tab clears the other tab.
-- The session storage object contains only `refreshToken` and `epoch`; the access token is absent
-  from local storage, session storage, page text, URL, console messages, and error text.
+- Every API request carries no `Cookie` header and the browser context stores no cookies,
+  matching `credentials: "omit"` on protected, login, renewal, and logout requests.
+- The local storage session object contains only `refreshToken` and `epoch`; the access token is
+  absent from local storage, session storage, page text, URL, console messages, and error text.
 - Barista sees no write controls; manager sees only own store choices; a manager opening a
   store B stock history or a store B stock filter sees the API's forbidden message and no rows.
+- A signed-in user with no store assignments sees every allowed screen open with an empty state
+  rather than an error.
 - Accounts, stores, employees, shifts, stock movement, count, stock history, waste report,
   activity feed, and orders screens complete their real API flows, including confirmations for
   destructive actions, pagination, empty states, and field errors.
@@ -383,6 +387,10 @@ serving the built artifact. Its required coverage:
 - The deployed page carries the CSP response header and the meta fallback; every request origin
   is either the frontend origin or the configured API origin; zero third-party requests occur;
   no console or CSP violation appears during the flows.
+- The preview server returns 404 for path traversal and unknown paths and 405 for methods other
+  than GET and HEAD.
+- A screen load 5xx or network failure shows the fixed server or connection message from
+  section 3 with a manual `Retry` control and does not loop.
 - A palette source check and a missing or invalid config check exercise the failure paths from
   sections 1 and 6.
 

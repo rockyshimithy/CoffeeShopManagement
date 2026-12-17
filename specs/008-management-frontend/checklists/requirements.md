@@ -53,5 +53,11 @@
   recorded as assumptions instead: the hosting provider stays open, the browser test tooling is
   a development and CI dependency only, and the frontend is a static site with no server
   rendering.
-- The palette is referenced by decision 45 without repeating raw color values in this spec,
+- The palette is referenced by decision 45 without repeating raw colour values in this spec,
   because decision 45 keeps raw values inside the canonical token file only.
+- Refinement 2026-12-16, after the rerun 3 analyze report: I2 uses "stock row" and "product
+  filters"; A3 points FR-007 and the connection edge case at contract section 3 and the 007
+  backend `TOKEN_ACCESS_LIFETIME_SECONDS` setting; D1 narrows FR-010 to refusal handling; D2
+  merges FR-044 into FR-043 and renumbers the remaining requirements; D3 narrows FR-013 to
+  error handling and leaves FR-015 as the text safety rule; I3 uses "colour" for prose and
+  leaves identifiers verbatim.
