@@ -209,8 +209,8 @@ Shared behavior on every data screen:
 ### 5.1 Sign in (`#/sign-in`)
 
 Form labels: `Email`, `Password`. Submit button: `Sign in`. Success routes to `#/shifts`. The
-alert region shows API refusals, including the identical wrong-credential message and the
-throttled message.
+alert region shows API refusals, including the identical wrong-credential message; a
+throttled (429) refusal shows the API `detail` as text.
 
 ### 5.2 Profile (`#/profile`)
 

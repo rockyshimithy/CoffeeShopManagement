@@ -128,8 +128,10 @@ State transitions:
    memory, broadcast `session`, and retry the request once.
 3. **Signed in** to **renewal failed**: a 401 from renewal, a missing token, or an invalid stored
    token removes the stored key, clears memory, broadcasts `signed-out`, and routes to
-   `#/sign-in` with a session-ended notice. A 429 or network failure keeps the stored session,
-   shows the API or connection message, and stops automatic retries.
+   `#/sign-in` with a session-ended notice. A 429 keeps the stored session, shows the API
+   `detail` as text, and stops automatic retries. A 5xx response or network failure keeps the
+   stored session, shows the fixed server or connection message from contract section 3 with a
+   manual `Retry` control, and stops automatic retries until `Retry` is pressed.
 4. **Signed in** to **signed out**: logout sends the refresh token to the API, removes the
    stored key, clears memory and screen state, broadcasts `signed-out`, and routes to sign in.
    An unreachable API still clears local state and tells the user revocation was not confirmed.

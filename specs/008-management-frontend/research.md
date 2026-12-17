@@ -134,8 +134,12 @@ refresh token, calls `POST /api/auth/refresh/` once, writes the new refresh toke
 epoch to local storage, updates memory, broadcasts the new session to the other tabs, and
 retries the original request once. A second 401, a renewal refusal, or a missing stored token
 clears local storage, broadcasts a signed-out event, and returns to sign in with a session-ended
-notice. A renewal network failure or throttled response keeps the stored session, shows a
-connection or throttled message, and stops automatic retries. Sign out calls the logout route
+notice. A throttled (429) renewal response keeps the stored session, shows the API `detail`
+message as text, and stops automatic retries. A renewal 5xx response or network failure keeps the
+stored session, shows the fixed message from contract section 3 (`The server could not complete
+the request. Select Retry to try again.` for 5xx, `Cannot reach the server. Check your connection
+and select Retry.` for a network failure) with a manual `Retry` control, and stops automatic
+retries until `Retry` is pressed. Sign out calls the logout route
 with the refresh token, clears storage and memory, and broadcasts a signed-out event that clears
 every other tab's session immediately; already in-flight requests may finish, and the server
 still accepts the old access token until its short lifetime ends. A new tab or reload restores
@@ -269,8 +273,8 @@ the CSP header and meta tag, only configured origins requested, and zero third-p
 plus the screen create/read/update/delete flows and the palette source checks. CI starts the API
 with `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and `AUTH_LOGIN_THROTTLE_RATE=1000/min` and `AUTH_REFRESH_THROTTLE_RATE=1000/min` so expiry can
 be exercised
-quickly without other tests hitting the throttle; a route-intercepted 429 case checks the UI's
-throttled message while the API throttle itself remains covered by pytest from 007.
+quickly without other tests hitting the throttle; a route-intercepted 429 case checks the UI
+renders the API `detail` while the API throttle itself remains covered by pytest from 007.
 `agent-browser` is optional for the implementer to inspect and drive the running site from the
 shell during implementation and walkthrough; it is not a package dependency, not a CI step, and
 does not replace the deterministic Playwright suite.
