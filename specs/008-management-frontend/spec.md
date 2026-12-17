@@ -52,10 +52,10 @@ A signed-in staff member sees only the screens and controls their role and store
 
 1. **Given** a barista, **When** the application opens, **Then** read screens for schedule, stock, waste report, activity feed, and employee names are available, and no create, edit, delete, movement, count, or record mutation control is offered.
 2. **Given** a manager assigned to store A, **When** they open account, employee, shift, or stock screens, **Then** only store A's records returned by the API are shown, and store B does not appear as a choice in create forms.
-3. **Given** a role that may not create or change a record, **When** the corresponding screen is opened, **Then** the create, edit, delete, deactivate, movement, or count controls are absent or disabled, and the screen remains readable where the role may read.
+3. **Given** a role that may not create or change a record, **When** the corresponding screen is opened, **Then** the create, edit, delete, deactivate, movement, or count controls are absent, and the screen remains readable where the role may read.
 4. **Given** a request for a record outside the actor's stores or an action the actor's role does not allow, **When** the API refuses it as forbidden, **Then** the site displays the API's forbidden message as text and exposes no field of the refused record.
 5. **Given** an account form, **When** the actor chooses a role or store to assign, **Then** only roles and stores that actor may grant or assign are offered, and the submission is still refused if the API rejects it.
-6. **Given** hidden or disabled controls, **When** a user bypasses the interface and calls the API directly, **Then** the API still refuses the action, because client-side authorization is never treated as security.
+6. **Given** a control that is absent from the interface, **When** a user bypasses the interface and calls the API directly, **Then** the API still refuses the action, because client-side authorization is never treated as security.
 7. **Given** a role or store assignment changed by another admin, **When** the signed-in user makes their next API request, **Then** the API's answer decides the result and the site displays the refusal or updated data instead of relying on stale cached permissions.
 
 ---
@@ -217,7 +217,7 @@ The management frontend ships as its own static site deployment with the API ori
 
 **Role and store presentation**
 
-- **FR-011**: Navigation and action controls MUST reflect the signed-in user's role and store assignments from the API profile. A control for an action the role may not perform MUST NOT be offered, while read screens allowed by the role remain usable.
+- **FR-011**: Navigation and action controls MUST reflect the signed-in user's role and store assignments from the API profile. A control for an action the role may not perform MUST be absent, while read screens allowed by the role remain usable.
 - **FR-012**: Creation and edit forms MUST offer only the roles, stores, accounts, pools, and movement types the actor may use. The API refusal remains final when a form submits a value the actor may not assign.
 - **FR-013**: Forbidden, validation, and throttled responses MUST display the API's message as text. Validation errors MUST be shown with their fields, existing form values MUST remain, and no success state MAY appear for a refused request.
 - **FR-014**: Destructive actions, including deleting a shift, deleting a store, deactivating an account, and deleting an account, MUST ask for confirmation naming the record before sending the request.
@@ -255,7 +255,7 @@ The management frontend ships as its own static site deployment with the API ori
 
 - **FR-029**: The stock screen MUST list the stock rows the API returns, page by page, with product name, unit, pool, store, current quantity, last count, and low flag, and provide store, pool, and product filters.
 - **FR-030**: The low stock view MUST show the API's low stock rows in the API's order and show an empty state when none exist.
-- **FR-031**: An actor with stock record permission MUST be able to record a delivery or waste movement and record a shelf count using the real staff API. A branch pool MUST never offer a sale, and waste MUST require a note before submission.
+- **FR-031**: An actor with stock record permission MUST be able to record a delivery or waste movement and record a shelf count using the real staff API. A branch pool MUST never offer a sale, and a blank waste note MUST show the API's message and store nothing.
 - **FR-032**: A count form MUST carry no movement type and no movement quantity. A movement or count refusal, including insufficient stock or an instant earlier than the newest count, MUST show the API's message, keep the form input, and change no displayed stock number.
 - **FR-033**: After a successful movement or count, the displayed stock row MUST update from the API response, and the item history and activity feed MUST show the change on their next read.
 - **FR-034**: A stock row's history screen MUST list its events page by page newest first with kind, type or counted value, quantity where present, actor, instant, and note.
@@ -314,7 +314,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **SC-009**: Changing a color in the canonical token file updates all management screens without editing any other management file, zero raw color values exist in management markup, styles, scripts, or built management non-token files, and the shop and 3D cafe show no changes from this feature.
 - **SC-010**: A fresh management artifact served from a local static server and configured only with the management origin, the API origin, and the allowed API origin list loads the sign-in screen and completes one authenticated screen read with no code changes, with no live provider account required.
 - **SC-011**: Wrong email and wrong password show the same message, and a throttled sign-in or renewal attempt shows the throttled message with no token or account data displayed.
-- **SC-012**: Every write control a role may not use is absent or disabled, and every account, employee, shift, and stock form offers only the roles, stores, accounts, pools, and movement types the API permits.
+- **SC-012**: Every write control a role may not use is absent, and every account, employee, shift, and stock form offers only the roles, stores, accounts, pools, and movement types the API permits.
 - **SC-013**: The automated browser test suite runs in CI and passes, covering sign-in and renewal, shared renewal across tabs, sign-out clearing other tabs, role-gated controls, forbidden messages, markup rendered as text, the Content Security Policy, only the configured API origin called, and zero third-party requests, with zero browser test dependencies present in the deployed artifact.
 
 ## Assumptions

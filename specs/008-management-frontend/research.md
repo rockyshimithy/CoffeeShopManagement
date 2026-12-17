@@ -54,8 +54,9 @@ unused generated file would drift).
 
 **Decision**: `MANAGEMENT_API_ORIGIN` is the single deployment input. It must be an exact
 `http://` or `https://` origin with a host and optional port, with no path, query, fragment,
-trailing slash, or wildcard. `build.mjs` validates it, fails the build when it is invalid,
-writes `dist/config.js` with `globalThis.MANAGEMENT_CONFIG = Object.freeze({ apiOrigin: "..." })`,
+trailing slash, or wildcard. One shared module, `management/src/origin.js`, implements the
+exact-origin validator and is imported by `build.mjs`, `serve.mjs`, and `management/src/main.js`.
+`build.mjs` validates it, fails the build when it is invalid, writes `dist/config.js` with `globalThis.MANAGEMENT_CONFIG = Object.freeze({ apiOrigin: "..." })`,
 and writes `dist/index.html`'s meta Content Security Policy with that origin in `connect-src` and
 `img-src 'self'`. The committed default for local development is a loopback origin on port 8000.
 `serve.mjs` takes the same origin, sets the full response header Content Security Policy from
@@ -295,7 +296,8 @@ contain no raw colour literal, management source contains no banned HTML or scri
 export in `management/src/*.js` and `management/src/screens/*.js` carries a JSDoc block with
 `@param` and `@returns` tags (or `@type` for non-function exports), the built HTML references
 only relative assets in contract order, and the built artifact file list matches contract
-section 1 with no test files, package files, lockfile, or documentation. Add one `management`
+section 1 with no test files, package files, lockfile, or documentation, and the build, preview
+server, and runtime modules all reference the shared `management/src/origin.js` validator. Add one `management`
 job to `.github/workflows/ci.yml` that installs Node 22 and npm dependencies, installs Playwright
 Chromium with system dependencies, starts the existing MongoDB replica set pattern, applies
 migrations, creates an admin on an isolated database, builds the artifact with the loopback API

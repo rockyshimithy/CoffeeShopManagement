@@ -40,6 +40,9 @@ Configuration input is the environment variable `MANAGEMENT_API_ORIGIN`, also ac
 - no path, no trailing slash, no query, no fragment, no user info, no wildcard;
 - an invalid value fails the build with a non zero exit code and writes no usable `config.js`.
 
+The validator lives in one shared module, `management/src/origin.js`, imported by `build.mjs`,
+`serve.mjs`, and `main.js`; an invalid value also makes `serve.mjs` exit non zero.
+
 The generated `config.js` assigns:
 
 ```javascript
@@ -66,7 +69,8 @@ the same values: `default-src 'none'`, `script-src 'self'`, `style-src 'self'`, 
 `object-src 'none'`. It omits `frame-ancestors`, because that directive does not apply in a meta
 tag.
 
-`serve.mjs` sends the full header on every response and serves only GET and HEAD from `dist/`.
+`serve.mjs` sends the full header on every response, serves only GET and HEAD from `dist/`, and
+answers any other method with 405.
 `DEPLOY.md` documents the same header template, the build command with `MANAGEMENT_API_ORIGIN`,
 and the API's `CORS_ALLOWED_ORIGINS` entry for the management origin. No page may load a
 third-party script, font, image, analytics call, or any network origin other than its own static

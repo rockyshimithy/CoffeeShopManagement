@@ -25,10 +25,11 @@ All API supplied text is rendered through a DOM builder that forbids HTML sinks.
 
 The feature also adds the single canonical palette file at `design-tokens/palette.css` and
 applies its six roles to the management stylesheet through CSS variables. The shop and 3D cafe
-are not changed. `build.mjs` copies the token file into the artifact, writes `config.js` from
-one validated API origin, and writes the meta Content Security Policy into `index.html`.
-`serve.mjs` previews the artifact with the full response header policy and host-neutral
-`DEPLOY.md` records the required header and build command.
+are not changed. `management/src/origin.js` is the single shared exact-origin validator imported by
+`build.mjs`, `serve.mjs`, and `main.js`. `build.mjs` copies the token file into the artifact,
+writes `config.js` from one validated API origin, and writes the meta Content Security Policy
+into `index.html`. `serve.mjs` previews the artifact with the full response header policy and
+host-neutral `DEPLOY.md` records the required header and build command.
 
 Verification adds a development and CI only Playwright Test suite for the browser-side rules and
 a database-free `tests/test_management_frontend.py` source assert module. `agent-browser` may be
@@ -124,6 +125,7 @@ triggers, role map, and deploy header are recorded in the contract and quickstar
 |---|---|
 | One development dependency, `@playwright/test` | FR-047 and SC-013 require an automated browser suite for rules pytest cannot see, including hidden controls, markup safety, CSP, origin allowlisting, cross-tab renewal, and sign-out clearing other tabs. It is pinned exact, is development and CI only, and never ships in `dist/`. A manual checklist or an assertionless browser CLI cannot gate CI. |
 | `design-tokens/palette.css` at the repository root | Decision 45 requires one canonical token file for all frontends. A shared file copied into the management artifact is simpler than duplicating values in stylesheets and lets the later shop and 3D retrofits consume one source. |
+| One shared exact-origin validator module, `management/src/origin.js` | `build.mjs`, `serve.mjs`, and `main.js` must enforce the same exact-origin rule. One plain ES module imported by Node and the browser keeps the rule in one place with no dependency. |
 | Hash routing instead of History API routing | A host-neutral static site cannot assume server rewrite rules. Hash routes work from any static path with no hosting configuration and still support reload and browser back and forward. |
 | Web Locks plus BroadcastChannel session coordination | The clarified spec requires one renewal request across tabs and immediate sign-out in other tabs, while 007 has no server grace window and rejects persisting the access token. In-memory tokens plus a shared lock and broadcast channel satisfy both rules; a timer, a localStorage flag, or server changes do not. |
 | A client presentation permission map | The API has no capability route and backend changes are out of scope, yet FR-011 requires controls for disallowed roles not to be offered. The small map mirrors the known role matrix for display only; the API remains authoritative, and waiting for a 403 to hide a control would violate the spec. |
@@ -162,6 +164,7 @@ management/
 ├── src/
 │   ├── index.html           # NEW: shell, meta CSP placeholder, relative asset links
 │   ├── styles.css           # NEW: all layout and component styles using token variables only
+│   ├── origin.js            # NEW: shared exact-origin validator for build, preview, runtime
 │   ├── main.js              # NEW: config validation, boot, session listeners, router start
 │   ├── router.js            # NEW: hash routes, guards, screen mount and cleanup
 │   ├── session.js           # NEW: storage, renewal lock, BroadcastChannel, sign in and out
@@ -262,7 +265,7 @@ presentation map, and confirms no server data model changes.
 | FR-039, FR-040 | `screens/orders.js`, `permissions.js`, `tests/orders.spec.js`, `tests/permissions.spec.js` |
 | FR-041 | `design-tokens/palette.css`, `build.mjs`, `src/styles.css`, `src/index.html`, `tests/test_management_frontend.py` |
 | FR-042 | No edits under `src/apps/shop` or `3d-cafe`; `quickstart.md` step 4; build input check in `tests/test_management_frontend.py` |
-| FR-043, FR-044 | `build.mjs`, `serve.mjs`, `DEPLOY.md`, `src/main.js`, `src/index.html`, `tests/security.spec.js` |
-| FR-045 | `build.mjs`, `serve.mjs`, `DEPLOY.md`, `tests/security.spec.js` |
+| FR-043, FR-044 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `src/main.js`, `src/index.html`, `tests/security.spec.js` |
+| FR-045 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `tests/security.spec.js` |
 | FR-046 | `api.js`, `session.js`, `tests/auth.spec.js`, `tests/security.spec.js` |
 | FR-047 | `management/playwright.config.js`, `management/tests/**`, `management/package.json`, `.github/workflows/ci.yml`, `quickstart.md` |
