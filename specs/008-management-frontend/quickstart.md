@@ -81,8 +81,9 @@ Open `http://127.0.0.1:4173/` in a current browser.
 2. Inspect local storage in the browser. Expected: only `management.session.v1` with
    `refreshToken` and `epoch`; the access token is not present in local storage or session
    storage and does not appear in the URL, page text, or console.
-3. Wait for the access token lifetime to pass (or use a short `TOKEN_ACCESS_LIFETIME_SECONDS`
-   when running the API for this check) and perform an action in two tabs at once. Expected: one
+3. Wait for the access token lifetime to pass (or run the API with
+   `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) for this check) and perform an action in two
+   tabs at once. Expected: one
    renewal request completes and both tabs continue without a sign-out.
 4. Create or edit a product, employee, account, store, or stock note so its name contains
    markup characters, for example `<b>Test</b>` and a script-shaped string. Expected: every
@@ -100,9 +101,10 @@ In the browser developer tools:
 2. Open the Network panel and use several screens. Expected: every request is to
    `http://127.0.0.1:4173` or `http://127.0.0.1:8000`; there are no third-party requests and no
    console or CSP violations.
-3. Inspect `design-tokens/palette.css`. Expected: it is the only source file with raw colour
-   values and defines the six palette variables. Changing a value in that file and rebuilding
-   changes the management screens without editing another management file.
+3. Inspect `design-tokens/palette.css`. Expected: it defines the six palette variables and is the
+   only management source file with raw colour values; the shop and 3D cafe keep their existing
+   colours. Changing a value in that file and rebuilding changes the management screens without
+   editing another management file.
 4. Confirm the shop and `3d-cafe` source files were not edited by this feature.
 
 ## 5. Run the automated browser suite
@@ -119,8 +121,9 @@ cd management
 npm test
 ```
 
-Expected: Playwright builds the artifact, starts Django with the E2E environment (short access
-token lifetime, high auth throttle limits, the management origin in `CORS_ALLOWED_ORIGINS`) and
+Expected: Playwright builds the artifact, starts Django with the E2E environment
+(`TOKEN_ACCESS_LIFETIME_SECONDS=10` for a 10 second access token lifetime, high auth throttle
+limits, the management origin in `CORS_ALLOWED_ORIGINS`) and
 the static preview server, and the Chromium suite passes. The tests create their own records
 through the admin API. A failure report and trace are written under the ignored
 `management/test-results/` or `management/playwright-report/` directory.
@@ -139,5 +142,6 @@ uv run ruff format --check .
 ```
 
 Expected: all existing tests pass, including `tests/test_management_frontend.py`, which checks
-the token file, raw colour rule, banned HTML sinks, JSDoc exports, and relative artifact
-references. The shop and 3D cafe tests still pass, and no Django migration was added.
+the token file, management raw colour rule, banned HTML sinks, JSDoc tags, artifact file list,
+and relative artifact references. The shop and 3D cafe tests still pass, and no Django migration
+was added.

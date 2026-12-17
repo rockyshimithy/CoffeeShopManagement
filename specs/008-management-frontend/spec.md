@@ -165,7 +165,7 @@ The management frontend ships as its own static site deployment with the API ori
 
 **Why this priority**: The M7 milestone includes the management deploy and makes this the first frontend to add and apply the shared palette under decision 45. Without it the screens exist only on a developer machine.
 
-**Independent Test**: Build and serve the management artifact from a fresh deploy configuration with a listed API origin, sign in, call a protected screen, and inspect response headers, network requests, rendered markup, and colours. Confirm no request leaves the configured origins, the CSP is present, markup-like names render as text, and only the canonical token file holds raw colour values.
+**Independent Test**: Build and serve the management artifact from a fresh deploy configuration with a listed API origin, sign in, call a protected screen, and inspect response headers, network requests, rendered markup, and colours. Confirm no request leaves the configured origins, the CSP is present, markup-like names render as text, and management markup, styles, scripts, and built non-token files hold no raw colour values.
 
 **Acceptance Scenarios**:
 
@@ -262,7 +262,7 @@ The management frontend ships as its own static site deployment with the API ori
 
 **Waste report and activity feed**
 
-- **FR-035**: The waste report MUST require a start and end instant, support store and product filters, show the waste events page by page with item, quantity, note, actor, store, and instant, and show the per-item totals and grand total the API returns.
+- **FR-035**: The waste report MUST require a start and end UTC date, convert them to inclusive day bounds, support store and product filters, show the waste events page by page with item, quantity, note, actor, store, and instant, and show the per-item totals and grand total the API returns.
 - **FR-036**: A waste report with no matching events MUST show an empty list and the API's zero total without an error. An inverted or missing range MUST show the API's validation message.
 - **FR-037**: The activity feed MUST show the API's stock changes newest first page by page with deliveries, sales, waste, and counts mixed as the API returns them, and support store and product filters.
 - **FR-038**: An out-of-scope store or product filter MUST show the API's refusal message and expose no out-of-scope rows on either read.
@@ -311,7 +311,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **SC-006**: The frontend makes network requests only to the configured API origin and its own static origin, with zero third-party requests.
 - **SC-007**: Across normal use, sign-in, renewal, reload, and refusal cases, zero tokens appear in the address, page content, error messages, or console output, and the access token is never written to persistent browser storage.
 - **SC-008**: Two tabs renewing the same expiring session produce exactly one renewal request and trigger no refresh reuse revocation; signing out in one tab clears the session in every other open tab immediately, so no other tab can start another protected request with the old session, and an already in-flight request may finish.
-- **SC-009**: Changing a color in the canonical token file updates all management screens without editing any other management file, zero raw color values exist outside token files, and the shop and 3D cafe show no changes from this feature.
+- **SC-009**: Changing a color in the canonical token file updates all management screens without editing any other management file, zero raw color values exist in management markup, styles, scripts, or built management non-token files, and the shop and 3D cafe show no changes from this feature.
 - **SC-010**: A fresh management artifact served from a local static server and configured only with the management origin, the API origin, and the allowed API origin list loads the sign-in screen and completes one authenticated screen read with no code changes, with no live provider account required.
 - **SC-011**: Wrong email and wrong password show the same message, and a throttled sign-in or renewal attempt shows the throttled message with no token or account data displayed.
 - **SC-012**: Every write control a role may not use is absent or disabled, and every account, employee, shift, and stock form offers only the roles, stores, accounts, pools, and movement types the API permits.

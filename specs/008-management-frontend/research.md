@@ -33,7 +33,8 @@ Python build command (couples the frontend deploy to the Django environment).
 **Decision**: create `design-tokens/palette.css` at the repository root as the single canonical
 token file required by decision 45. It defines the six palette roles as CSS custom properties on
 `:root`: `--color-primary`, `--color-secondary`, `--color-dark-anchor`, `--color-neutral`,
-`--color-text`, and `--color-accent`. Only this file contains raw colour values. The build copies
+`--color-text`, and `--color-accent`. Within this feature only this file contains raw colour
+values; the shop and 3D cafe keep their existing values. The build copies
 it to `management/dist/palette.css`; `management/src/index.html` links `./palette.css` before
 `./styles.css`; management styles and scripts consume only the variables. The shop and 3D cafe
 are not edited in this feature.
@@ -242,10 +243,11 @@ backgrounds and surfaces, secondary supports highlighted or low emphasis surface
 and text carry headings and readable text, primary marks primary actions, and accent marks
 attention, destructive warnings, and low stock. No hex, rgb, hsl, or named palette colour
 literal appears in `management/src/index.html`, `management/src/styles.css`, or any management
-JavaScript. The canonical token file is the only source of raw values.
+JavaScript. Within management files the canonical token file is the only source of raw values.
 
 **Rationale**: decision 45 asks for one role per colour with a 60/30/10 usage balance and no raw
-values outside token files. Using variables directly follows that rule and makes a palette edit
+values outside token files, applied here within management files. Using variables directly follows
+that rule and makes a palette edit
 a one file change. The palette already provides dark text on cream and dark anchor surfaces, so
 the six roles cover hierarchy without adding derived tokens.
 
@@ -264,7 +266,8 @@ reload restore, access token expiry renewal, two-tab single renewal, sign-out cl
 tab, role-gated controls, forbidden messages from out-of-scope requests, markup rendered as text,
 the CSP header and meta tag, only configured origins requested, and zero third-party requests,
 plus the screen create/read/update/delete flows and the palette source checks. CI starts the API
-with a short access token lifetime and high auth throttle limits so expiry can be exercised
+with `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and high auth throttle limits so expiry can
+be exercised
 quickly without other tests hitting the throttle; a route-intercepted 429 case checks the UI's
 throttled message while the API throttle itself remains covered by pytest from 007.
 `agent-browser` is optional for the implementer to inspect and drive the running site from the
@@ -289,13 +292,16 @@ setup for the same job).
 **Decision**: add `tests/test_management_frontend.py` with database-free source asserts: the six
 palette variables exist in the canonical token file, management source and built non-token files
 contain no raw colour literal, management source contains no banned HTML or script sink, every
-export in `management/src/*.js` carries a JSDoc block as the 3D scene requires, and the built
-HTML references only relative assets. Add one `management` job to `.github/workflows/ci.yml`
-that installs Node 22 and npm dependencies, installs Playwright Chromium with system
-dependencies, starts the existing MongoDB replica set pattern, applies migrations, creates an
-admin on an isolated database, builds the artifact with the loopback API origin, and runs the
-Playwright suite. The existing lint, tests, and cafe jobs keep their behavior; the existing
-pytest job also runs the new source asserts. The browser suite is not mixed into Django pytest
+export in `management/src/*.js` and `management/src/screens/*.js` carries a JSDoc block with
+`@param` and `@returns` tags (or `@type` for non-function exports), the built HTML references
+only relative assets in contract order, and the built artifact file list matches contract
+section 1 with no test files, package files, lockfile, or documentation. Add one `management`
+job to `.github/workflows/ci.yml` that installs Node 22 and npm dependencies, installs Playwright
+Chromium with system dependencies, starts the existing MongoDB replica set pattern, applies
+migrations, creates an admin on an isolated database, builds the artifact with the loopback API
+origin, and runs the Playwright suite. The existing lint and cafe jobs keep their behavior, the
+`tests` job gains an `actions/setup-node@v4` Node 22 step so pytest can run the build, and the
+existing pytest job also runs the new source asserts. The browser suite is not mixed into Django pytest
 because it needs a live server, browser binaries, and a built artifact.
 
 **Rationale**: source asserts catch forbidden patterns and palette drift cheaply in every

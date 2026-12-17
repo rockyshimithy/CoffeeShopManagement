@@ -11,7 +11,7 @@ defined in the 001 to 007 contracts.
 ### Palette token file
 
 `design-tokens/palette.css` is the one canonical colour source for all frontends. It defines six
-CSS custom properties on `:root`; the raw colour values live only there.
+CSS custom properties on `:root`; in management files the raw colour values live only there.
 
 | Custom property | Role |
 |---|---|
@@ -165,5 +165,5 @@ without recalculating or reformatting them into different numeric values.
 - No access token in persistent storage, cookies, URLs, DOM, logs, or error text.
 - No profile, password, filtered screen rows, or cached API response in persistent storage.
 - No new server collection, migration, field, index, or route.
-- No raw colour values outside token files.
+- No raw colour values outside token files in management files.
 - No browser test dependency in the deployed artifact.

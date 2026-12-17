@@ -57,10 +57,11 @@ state through a BroadcastChannel and serialize renewal through a Web Lock under
 
 **Testing**: the existing pytest suite stays green and gains
 `tests/test_management_frontend.py` with source asserts for the canonical token file, the raw
-colour rule, banned HTML sinks, JSDoc exports, and relative artifact references. The Playwright
+colour rule, banned HTML sinks, JSDoc tags, artifact file list, and relative artifact references. The Playwright
 Test Chromium suite in `management/tests/` runs against the real built artifact, a real Django
 server, and a MongoDB replica set through `serve.mjs`. A new `management` CI job runs it on an
-isolated database; the existing lint, tests, and cafe jobs are unchanged. Tests cover the
+isolated database; the existing lint and cafe jobs are unchanged, and the tests job gains a Node
+22 setup step so the pytest source asserts can run the build. Tests cover the
 session lifecycle, cross-tab renewal and sign out, role and scope presentation, every screen's
 real API flow, markup safety, CSP, origin allowlist, and palette/config failure paths.
 
@@ -81,7 +82,7 @@ requests.
 one shared renewal across tabs, text-only rendering, no third-party runtime scripts, and the CSP
 header with meta fallback; decision 43 independent static site deploy with a configured
 absolute API origin and TLS; decision 45 one canonical token file, CSS variables, and no raw
-colour values outside token files with shop and 3D untouched; no backend API or permission
+colour values outside token files in management files with shop and 3D untouched; no backend API or permission
 change; project time zone UTC for displayed instants, shift input, and report day bounds; every
 list paginated; no HTML sinks, inline scripts, inline styles, or inline event handlers.
 
@@ -100,7 +101,7 @@ routes.
 | 1. Domain boundary rule | PASS | The frontend imports no Django module and touches no context model. It only calls existing HTTP routes and never imports another context's internals. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no bundler, no runtime JavaScript library, no state library, and no new backend route are added. Build and preview use Node built-ins. The single development dependency exists only for the clarified browser test requirement and never ships. |
 | 3. Strict SDD | PASS | Spec 008 is written and clarified with three recorded answers. Plan, tasks, analyze, implement, and converge follow in order. |
-| 4. Code quality, type hints, tests | PASS | Every export in `management/src/*.js` carries a JSDoc block, checked by `tests/test_management_frontend.py`, matching the 3D scene precedent. Ruff covers the new Python test; the browser suite covers the screens and client rules. |
+| 4. Code quality, type hints, tests | PASS | Every export in `management/src/*.js` and `management/src/screens/*.js` carries a JSDoc block with `@param` and `@returns` tags (or `@type` for non-function exports), checked by `tests/test_management_frontend.py`. Ruff covers the new Python test; the browser suite covers the screens and client rules. |
 | I1 store scoped access | PASS | The frontend never widens or replaces API scoping. Lists and forms use only records the API returns; direct out-of-scope routes still call the API and display its forbidden message. The client permission map is presentation only (R7). |
 | I2 pool isolation | PASS | Movement forms offer only `RECEIVED` and `WASTE` for a branch pool and never offer `SOLD` there. The frontend writes one movement or one count per request and sends no transfer operation. |
 | I3 one product identity | PASS | No product write screen exists. Stock and order screens display the names and snapshot fields returned by the API without copying or rewriting them. |
@@ -113,8 +114,8 @@ routes.
 
 **Post-design re-check**: PASS. `research.md`, `data-model.md`, `contracts/frontend.md`, and
 `quickstart.md` keep the backend unchanged, add no runtime dependency or third-party origin,
-define the CSP header and meta policy from one validated origin, keep raw colour values only in
-the canonical token file, and make every client-side requirement testable. The exact browser test
+define the CSP header and meta policy from one validated origin, keep raw colour values in
+management files only in the canonical token file, and make every client-side requirement testable. The exact browser test
 triggers, role map, and deploy header are recorded in the contract and quickstart.
 
 ## Complexity Tracking
@@ -194,7 +195,7 @@ tests/
 └── test_management_frontend.py # NEW: database-free source asserts
 
 .github/workflows/
-└── ci.yml                   # CHANGED: one management job; existing lint, tests, cafe unchanged
+└── ci.yml                   # CHANGED: one management job, Node 22 in the tests job; lint and cafe unchanged
 
 .gitignore                   # CHANGED: management node_modules, dist, reports, test results
 ```
@@ -222,7 +223,7 @@ presentation map, and confirms no server data model changes.
 | Phase | Content | Exit |
 |---|---|---|
 | 1. Setup | `design-tokens/palette.css`, `management/package.json` and lockfile, `build.mjs`, `serve.mjs`, `.gitignore`, CI management job scaffold, canonical token source assert | A valid `MANAGEMENT_API_ORIGIN` builds a self contained `dist/` with the meta CSP, an invalid one fails, the preview server sends the header, and the existing suite still passes |
-| 2. Foundational | `index.html`, `styles.css` with palette variables, `dom.js`, `format.js`, `api.js`, `session.js`, `router.js`, `permissions.js`, `ui.js`, `main.js`, test helper scaffolding | The page boots, validates config, renders the shell and sign-in route, and all source asserts pass with no HTML sinks or raw colour values |
+| 2. Foundational | `index.html`, `styles.css` with palette variables, `dom.js`, `format.js`, `api.js`, `session.js`, `router.js`, `permissions.js`, `ui.js`, `main.js`, test helper scaffolding | The page boots, validates config, renders the shell and sign-in route, and source asserts pass for the modules present with no HTML sinks or raw colour values; full asserts rerun in T044 |
 | 3. US1 Authentication and session | Sign in, profile and own password, reload restore, one renewal and retry, cross-tab single renewal, cross-tab sign out, throttle and connection states | The session lifecycle passes in Playwright, tokens never leak, and two tabs coordinate renewal and sign out |
 | 4. US2 Role and store presentation | Route guard behavior, nav and control hiding, grantable role and store choices, forbidden message display | Barista and manager surfaces match the role map, and direct out-of-scope requests show the API detail with no data |
 | 5. US3 Shifts | Week window, store filter, shift create, edit and delete, validation display | A manager creates, edits, and deletes a shift; a barista reads the schedule with no write controls |
@@ -249,7 +250,7 @@ presentation map, and confirms no server data model changes.
 | FR-013, FR-014 | `api.js`, `dom.js`, `ui.js`, `screens/*.js`, `tests/screens.spec.js`, `tests/auth.spec.js` |
 | FR-015 | `dom.js`, `screens/*.js`, `tests/security.spec.js`, `tests/test_management_frontend.py` |
 | FR-016 | `ui.js`, `screens/*.js`, `tests/screens.spec.js`, `tests/inventory.spec.js` |
-| FR-017 | `screens/*.js` |
+| FR-017 | `screens/*.js`, `tests/screens.spec.js`, `tests/inventory.spec.js` |
 | FR-018 | `format.js`, `screens/*.js`, `tests/screens.spec.js`, `tests/inventory.spec.js` |
 | FR-019 | `screens/profile.js`, `session.js`, `tests/auth.spec.js` |
 | FR-020, FR-021, FR-022 | `screens/accounts.js`, `permissions.js`, `tests/screens.spec.js`, `tests/permissions.spec.js` |

@@ -74,6 +74,11 @@ origin and the configured API origin. The site must work under this policy with 
 script, inline style, inline event handler, `eval`, `new Function`, or style attribute set from
 code.
 
+Decision 41 takes `img-src` from per-deployment config. For this feature the configured value is
+`'self'` with no separate input: FR-043 and FR-044 require only own-origin static assets and zero
+third-party requests, the management screens render API data as text, and product images are out
+of scope. A configured image origin would permit a network source that no management screen uses.
+
 ## 3. Session and token contract
 
 ### Storage and memory
@@ -112,8 +117,12 @@ code.
    clears local storage, clears memory and screen data, broadcasts `signed-out`, and routes to
    `#/sign-in` with the text `Your session has ended. Sign in again.`.
 6. A throttled sign-in or renewal shows the API `detail` in the alert region and does not retry
-   automatically. A network failure during renewal keeps the stored session, shows a connection
-   message with a manual Retry control, and does not loop.
+   automatically. A network failure during renewal keeps the stored session, shows the text
+   `Cannot reach the server. Check your connection and select Retry.` with a manual `Retry`
+   control, sends no further request until `Retry` is pressed, and does not loop. A 5xx response
+   during renewal keeps the stored session, shows the text
+   `The server could not complete the request. Select Retry to try again.` with a manual `Retry`
+   control, sends no further request until `Retry` is pressed, and does not loop.
 7. Sign out sends the stored refresh token to `POST /api/auth/logout/`, removes the storage key,
    clears memory and screen data, broadcasts `signed-out`, and routes to `#/sign-in`. If logout
    cannot reach the API, local state is still cleared, the user reaches sign in, and a notice
@@ -138,7 +147,7 @@ code.
 | 404 | Show the API `detail` as text; if an invalid page, offer the First page control |
 | 409 | Show the API `detail` as text; keep the form ready for a manual resubmit |
 | 429 | Show the API `detail` as text; stop automatic retry |
-| 5xx or network failure | Show a connection or server message with a manual Retry control; keep the session for a protected screen |
+| 5xx or network failure | Show the fixed server message `The server could not complete the request. Select Retry to try again.` for 5xx, or the fixed connection message `Cannot reach the server. Check your connection and select Retry.` for a network failure, with a manual `Retry` control; keep the session for a protected screen; send no further request until Retry is pressed |
 
 ## 4. Shell, navigation, and routes
 
@@ -338,9 +347,12 @@ showing the stored name, quantity, unit, and unit price from the API. Pagination
   variables; management source and built non-token files contain no colour literal; management
   source contains none of `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`,
   `eval`, `new Function`, `.style.`, or `setAttribute("style"`; every export in
-  `management/src/*.js` has a JSDoc block directly above it; the built `index.html` references
-  only relative assets; and the shop and 3D cafe source files are not referenced by the
-  management build.
+  `management/src/*.js` and `management/src/screens/*.js` has a JSDoc block directly above it
+  containing `@param` for each named parameter and `@returns` for functions (or `@type` for
+  non-function exports); the built `index.html` references only relative assets in contract
+  order; the built artifact file list matches section 1 and contains no test files,
+  `package.json`, lockfile, or documentation; and the shop and 3D cafe source files are not
+  referenced by the management build.
 - The shop and 3D cafe are untouched by this feature. Their existing colours remain until a
   later palette retrofit feature.
 
@@ -370,6 +382,6 @@ serving the built artifact. Its required coverage:
 - A palette source check and a missing or invalid config check exercise the failure paths from
   sections 1 and 6.
 
-The Playwright server configuration uses a short access token lifetime and high auth throttle
-limits for the test API so expiry is observable without test cross-talk. The test database is
-isolated from any manual development database.
+The Playwright server configuration uses `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and high
+auth throttle limits for the test API so expiry is observable without test cross-talk. The test
+database is isolated from any manual development database.
