@@ -24,7 +24,7 @@ A staff member opens the management site on its own origin, enters their email a
 
 **Why this priority**: No screen can be used without a working signed-in session. This story consumes the bearer token backend from 007 and proves the session lifecycle end to end.
 
-**Independent Test**: Configure the frontend with the API origin and a listed CORS origin, sign in as a store manager, reload the page, wait for the access token to expire, call a protected screen, then sign out. Repeat with a wrong password, a revoked refresh token, two open tabs, and a throttled sign-in attempt.
+**Independent Test**: Configure the frontend with the API origin and a listed CORS origin, sign in as a store manager, reload the page or reopen it in a new tab, wait for the access token to expire, call a protected screen, then sign out. Repeat with a wrong password, a revoked refresh token, two open tabs, and a throttled sign-in attempt.
 
 **Acceptance Scenarios**:
 
@@ -278,7 +278,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **FR-042**: This feature MUST NOT change the shop or the 3D cafe for the palette.
 - **FR-043**: The management frontend MUST be its own static site deploy, separate from the API and the shop, with the API origin supplied by deployment configuration without a code change. This feature MUST deliver a host-neutral static artifact with deployment configuration and instructions, verified on a local static server, without a live hosting provider account or public URL. It MUST call only the configured API origin for JSON and its own origin for static assets, and MUST load no third-party scripts, fonts, analytics, or other network resources.
 - **FR-044**: Every deployed management page MUST carry the Content Security Policy from decision 41 as a response header, with the meta fallback for the directives that support it, and the site MUST work under that policy with no inline scripts, inline styles, inline event handlers, `eval`, or `new Function`.
-- **FR-045**: On protected requests, the access token MUST appear only in the `Authorization` header; login, renewal, and logout send no bearer token. Every API request MUST NOT rely on cross-origin cookies or other credentials.
+- **FR-045**: On protected requests, the access token MUST appear only in the `Authorization` header; sign-in, renewal, and sign-out requests send no bearer token. Every API request MUST NOT rely on cross-origin cookies or other credentials.
 
 **Verification**
 

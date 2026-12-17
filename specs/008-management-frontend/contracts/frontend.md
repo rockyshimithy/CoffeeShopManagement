@@ -365,10 +365,12 @@ showing the stored name, quantity, unit, and unit price from the API. Pagination
 Playwright Test runs Chromium against the real Django API, MongoDB replica set, and `serve.mjs`
 serving the built artifact. Its required coverage:
 
-- Sign in succeeds, wrong email and wrong password show the same message, and sign in throttling
-  displays the API detail (using a route-intercepted 429 for this UI case; the server throttle is
-  covered by the existing pytest suite).
-- Reload restores the session; access token expiry causes one renewal and one successful retry;
+- Sign in succeeds, wrong email and wrong password show the same message, and sign in or renewal
+  throttling displays the API detail with no automatic retry and no token or account data (using a
+  route-intercepted 429 on sign in or on `/api/auth/refresh/` for these UI cases; the server
+  throttle is covered by the existing pytest suite).
+- Reload or reopening in a new tab restores the session from the stored refresh token; access token
+  expiry causes one renewal and one successful retry;
   two tabs hitting expiry at the same moment produce exactly one refresh request and no refresh
   reuse revocation; sign out in one tab clears the other tab.
 - Every API request carries no `Cookie` header and the browser context stores no cookies,
