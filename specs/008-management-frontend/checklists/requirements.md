@@ -1,0 +1,57 @@
+# Specification Quality Checklist: M7 Management Platform Frontend
+
+**Purpose**: Validate specification completeness and quality before proceeding to planning
+**Created**: 2026-12-16
+**Feature**: [spec.md](../spec.md)
+
+## Content Quality
+
+- [x] No implementation details beyond the documented exceptions in Notes
+- [x] Focused on user value and business needs
+- [x] Written for non-technical stakeholders
+- [x] All mandatory sections completed
+
+## Requirement Completeness
+
+- [x] No [NEEDS CLARIFICATION] markers remain
+- [x] Requirements are testable and unambiguous
+- [x] Success criteria are measurable
+- [x] Success criteria stay technology-agnostic except for the documented exceptions in Notes
+- [x] All acceptance scenarios are defined
+- [x] Edge cases are identified
+- [x] Scope is clearly bounded
+- [x] Dependencies and assumptions identified
+
+## Feature Readiness
+
+- [x] All functional requirements have clear acceptance criteria
+- [x] User scenarios cover primary flows
+- [x] Feature meets measurable outcomes defined in Success Criteria
+- [x] Implementation details in the specification are limited to the documented exceptions
+
+## Notes
+
+- This is the first management frontend feature of the M7 milestone named in `docs/MACRO.md`
+  section 6. The 007 feature was the backend auth slice only, so this feature owns the staff
+  screens, the shared palette application, and the management deploy.
+- Documented exceptions, recorded rather than hidden: the spec names bearer tokens, the
+  `Authorization` header, browser local storage for the refresh token, in-memory access token,
+  the Content Security Policy with its meta fallback, CSS variables, the canonical token file,
+  the configured API origin, decision 41's text only rendering rules, and the automated
+  browser test suite as a development and CI dependency. Each is fixed by decision 41, 43, or
+  45, by the M7 exit criteria, or by the 2026-12-16 clarification answers. The spec names no
+  frontend framework, build tool, hosting provider, JavaScript library, or source file layout,
+  so the plan keeps those choices.
+- Scope boundary recorded in Assumptions and Out of Scope: this feature covers the staff
+  screens (profile and password, accounts, stores, employees, shifts, stock and history, waste
+  report, activity feed, and staff order list), the shared palette and canonical token file,
+  and the management static deploy. It does not cover M6 polish, shop or 3D palette changes,
+  backend auth changes, product management screens, or shop customer accounts.
+- No [NEEDS CLARIFICATION] markers were needed at specify time. The `/speckit.clarify`
+  session on 2026-12-16 recorded cross-tab sign-out, host-neutral deploy scope, and an automated
+  browser test suite for client-side rules. Defaults not fixed by the macro decisions are
+  recorded as assumptions instead: the hosting provider stays open, the browser test tooling is
+  a development and CI dependency only, and the frontend is a static site with no server
+  rendering.
+- The palette is referenced by decision 45 without repeating raw color values in this spec,
+  because decision 45 keeps raw values inside the canonical token file only.
