@@ -24,7 +24,7 @@ A staff member opens the management site on its own origin, enters their email a
 
 **Why this priority**: No screen can be used without a working signed-in session. This story consumes the bearer token backend from 007 and proves the session lifecycle end to end.
 
-**Independent Test**: Configure the frontend with the API origin and a listed CORS origin, sign in as a store manager, reload the page or reopen it in a new tab, wait for the access token to expire, call a protected screen, then sign out. Repeat with a wrong password, a revoked refresh token, two open tabs, and a throttled sign-in attempt.
+**Independent Test**: Configure the frontend with the API origin and a listed CORS origin, sign in as a store manager, reload the page or reopen it in a new tab, wait for the access token to expire, call a protected screen, then sign out. Repeat with a wrong password, a revoked refresh token, two open tabs, and a throttled sign-in or renewal attempt.
 
 **Acceptance Scenarios**:
 
@@ -103,11 +103,11 @@ An admin, regional manager, or manager manages the people and stores they are al
 
 ### User Story 5 - Staff read stock, record movements, and record counts (Priority: P2)
 
-Staff read stock rows for their stores, page through low stock items, and open one stock row's history. A manager, supervisor, regional manager, or admin records a delivery, waste with a note, or a shelf count. After a successful write, the displayed stock number and history come from the API response, not a client-side guess.
+Staff read stock rows for their stores, page through low stock rows, and open one stock row's history. A manager, supervisor, regional manager, or admin records a delivery, waste with a note, or a shelf count. After a successful write, the displayed stock number and history come from the API response, not a client-side guess.
 
 **Why this priority**: The M7 exit criteria name stock movements and counts as screens that write through the real staff API. The API already owns every stock rule, so this screen exposes those operations without adding new stock logic.
 
-**Independent Test**: Sign in as a manager of store A, record a delivery for an item, record waste with a note, record a shelf count, then read the item's history and the activity feed. Repeat as a barista to confirm read access without write controls, and with an invalid waste or overdraw to confirm the API message is shown.
+**Independent Test**: Sign in as a manager of store A, record a delivery for an item, record waste with a note, record a shelf count, then read the stock row's history and the activity feed. Repeat as a barista to confirm read access without write controls, and with an invalid waste or overdraw to confirm the API message is shown.
 
 **Acceptance Scenarios**:
 
@@ -118,7 +118,7 @@ Staff read stock rows for their stores, page through low stock items, and open o
 5. **Given** a manager of store A, **When** they record waste with a note, **Then** the stock number falls by that quantity and the event shows the recorded note; waste with a blank note is refused with the API's message.
 6. **Given** a pool and movement form, **When** the actor selects a pool, **Then** only movement types valid for that pool are offered and a branch pool never offers a sale; a count form carries no direction or quantity.
 7. **Given** a movement larger than current stock or an instant earlier than the newest count, **When** it is submitted, **Then** the API's validation message is shown, the form keeps the entry, and no stock number changes.
-8. **Given** a barista, **When** they open stock, low stock, history, or item events, **Then** the records are readable and no movement or count control is offered.
+8. **Given** a barista, **When** they open stock, low stock, stock history, or stock events, **Then** the records are readable and no movement or count control is offered.
 9. **Given** a stock row outside the actor's stores, **When** it is requested by address, **Then** the API's forbidden message is shown and no stock or event field is displayed.
 
 ---
@@ -224,7 +224,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **FR-015**: All data returned by the API, including names, addresses, notes, error details, and profile fields, MUST be rendered as text. The site MUST NOT build HTML from API data and MUST follow the browser safety rules in decision 41 on every screen.
 - **FR-016**: Every list MUST use the API's pagination with next and previous navigation, preserve active filters across pages, and show an empty state for an empty result instead of an error.
 - **FR-017**: After a successful create, edit, or delete, the screen MUST update from the API response or a fresh read, not from a client-side guess.
-- **FR-018**: Quantities, prices, totals, and counts MUST display the values returned by the API without client-side recalculation, and shift, event, and order instants MUST be shown unambiguously with their time zone.
+- **FR-018**: Quantities, prices, totals, and counts MUST display the values returned by the API without client-side recalculation, and shift, event, and order instants MUST be shown in UTC with an explicit `UTC` label.
 
 **Profile and password**
 
@@ -257,7 +257,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **FR-030**: The low stock view MUST show the API's low stock rows in the API's order and show an empty state when none exist.
 - **FR-031**: An actor with stock record permission MUST be able to record a delivery or waste movement and record a shelf count using the real staff API. A branch pool MUST never offer a sale, and a blank waste note MUST show the API's message and store nothing.
 - **FR-032**: A count form MUST carry no movement type and no movement quantity. A movement or count refusal, including insufficient stock or an instant earlier than the newest count, MUST show the API's message, keep the form input, and change no displayed stock number.
-- **FR-033**: After a successful movement or count, the displayed stock row MUST update from the API response, and the item history and activity feed MUST show the change on their next read.
+- **FR-033**: After a successful movement or count, the displayed stock row MUST update from the API response, and the stock history and activity feed MUST show the change on their next read.
 - **FR-034**: A stock row's history screen MUST list its events page by page newest first with kind, type or counted value, quantity where present, actor, instant, and note.
 
 **Waste report and activity feed**

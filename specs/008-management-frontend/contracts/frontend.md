@@ -232,8 +232,10 @@ create form.
 Table columns: `Employee`, `Store`, `Start (UTC)`, `End (UTC)`, `Actions`. Write rows show
 `Edit` and `Delete` buttons. Delete asks `Delete shift for <employee_name> at <start>?`.
 
-Create form labels: `Store`, `Employee`, `Start (UTC)`, `End (UTC)`. The Employee choices come
-from `/api/employees/?store=<storeId>` after a store is selected. Submit button: `Create shift`.
+Create form labels: `Store`, `Employee`, `Start (UTC)`, `End (UTC)`. The Store choices (filter
+and form) and the Employee choices each load one bounded page with `page_size=100` from
+`/api/stores/` and `/api/employees/?store=<storeId>` after a store is selected. Submit button:
+`Create shift`.
 Edit form shows employee and store read-only and edits only `Start (UTC)` and `End (UTC)` with
 submit button `Save shift`, because the API refuses employee and store changes. Date inputs hold
 UTC wall time (`YYYY-MM-DDTHH:MM`) and send ISO instants with `Z`. Validation messages from the
@@ -294,19 +296,21 @@ API, with `Previous`/`Next` paging. Empty results show the empty state.
 
 ### 5.8 Employees (`#/employees`)
 
-Filter: `Store` with `Apply filters`. Write roles see `Add employee`. Table columns: `Name`,
+Filter: `Store` with `Apply filters`; the store filter choices load one bounded page with
+`page_size=100` from `/api/stores/`. Write roles see `Add employee`. Table columns: `Name`,
 `Email` (rendered only when the API rows include `user_email`), `Hire date`, `Actions` with
 `Edit` for write roles.
 
-Create form labels: `Account`, `Hire date`. Account choices come from `/api/accounts/` and omit
-accounts already present in the loaded employee list; the API still refuses duplicates. Submit
-button: `Add employee`. Edit form changes `Hire date` only with submit button `Save employee`.
+Create form labels: `Account`, `Hire date`. Account choices load one bounded page with
+`page_size=100` from `/api/accounts/` and omit accounts already present in the loaded employee
+list; the API still refuses duplicates. Submit button: `Add employee`. Edit form changes `Hire date` only with submit button `Save employee`.
 
 ### 5.9 Accounts (`#/accounts`)
 
 Filters: `Role` (`All roles` plus the five role values), `Active` (`All`, `Active`, `Inactive`),
-`Store` (All stores plus visible stores), button `Apply filters`. Roles allowed to create see
-`New account`.
+`Store` (All stores plus visible stores), button `Apply filters`. The Store filter and form
+choices load one bounded page with `page_size=100` from `/api/stores/` and are limited to
+visible stores. Roles allowed to create see `New account`.
 
 Table columns: `Email`, `Name` (trimmed first and last name), `Role`, `Active` (`Active` or
 `Inactive`), `Stores`, `Actions`. Actions: `Edit`; `Deactivate` when the row is active or
@@ -315,7 +319,8 @@ Table columns: `Email`, `Name` (trimmed first and last name), `Role`, `Active` (
 
 Create form labels: `Email`, `Password`, `Role`, `Stores` (fieldset with one checkbox labeled by
 store name), `First name`, `Last name`. Submit button: `Create account`. Role choices are the
-grantable roles for the actor; store choices are the visible stores.
+grantable roles for the actor; store choices come from the bounded store page above and are
+the visible stores.
 
 Edit form labels: `Email`, `New password` (optional), `Role`, `Stores`, `First name`,
 `Last name`, `Active`. Submit button: `Save account`. Only fields the user changed are sent in
