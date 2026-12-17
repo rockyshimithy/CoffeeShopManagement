@@ -374,9 +374,9 @@ Playwright Test runs Chromium against the real Django API, MongoDB replica set, 
 serving the built artifact. Its required coverage:
 
 - Sign in succeeds, wrong email and wrong password show the same message, and sign in or renewal
-  throttling displays the API detail with no automatic retry and no token or account data (using a
-  route-intercepted 429 on sign in or on `/api/auth/refresh/` for these UI cases; the server
-  throttle is covered by the existing pytest suite).
+  throttling displays the API detail with no automatic retry, no manual `Retry` control shown, and
+  no token or account data (using a route-intercepted 429 on sign in or on `/api/auth/refresh/` for
+  these UI cases; the server throttle is covered by the existing pytest suite).
 - Reload or reopening in a new tab restores the session from the stored refresh token; access token
   expiry causes one renewal and one successful retry;
   two tabs hitting expiry at the same moment produce exactly one refresh request and no refresh
