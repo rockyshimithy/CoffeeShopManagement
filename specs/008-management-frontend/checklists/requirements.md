@@ -71,3 +71,9 @@
   FR-018; D1 shortens the repeated FR-017 task prose to "per FR-017"; I7 makes the CI scaffold
   non-blocking until T044 and uses "blocking CI job"; I8 keeps the T008 task ID gap for stable
   IDs.
+- Refinement 2026-12-17, after the 2026-12-17 rerun 4 analyze report: I1 removes 429 from the
+  fixed message and `Retry` clause of FR-005, keeps the API `detail` for 429, and limits fixed
+  messages and `Retry` to 5xx and network failures in FR-005, T021, and T022; A1 names the exact
+  contract section 3 texts in FR-005 and uses the API `detail` wording in FR-009, US1 scenario
+  8, and SC-011; A2 rewrites SC-010 around `MANAGEMENT_API_ORIGIN` and the API's
+  `CORS_ALLOWED_ORIGINS` entry. Checklist items remain complete.

@@ -13,6 +13,7 @@ The words this project uses in one sense. When a word changes, it changes here f
 | Branch pool | The stock pool of one store. The shop never touches it. |
 | Stock row | One item in one pool, holding the current number. |
 | Movement | A recorded change with a direction: received, sold, or waste. |
+| Delivery | In prose, a synonym for a received movement (direction `RECEIVED`). |
 | Count | A recorded observation of the shelf. Absolute, with no direction. |
 | Threshold | A product's low stock level. Staff only, never public. |
 | Order | One purchase, with its lines embedded. |
