@@ -211,7 +211,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **FR-005**: A protected request refused as unauthenticated because the access token expired MUST trigger at most one renewal and one retry of that request. A failed renewal MUST clear the local session and return to sign in with a session-ended notice, with no retry loop.
 - **FR-006**: All tabs and windows of one browser session MUST coordinate renewal so that only one renewal request presents the refresh token at a time, and every tab adopts the returned pair before retrying.
 - **FR-007**: Sign out MUST submit the refresh token to the sign-out route, clear the access token, refresh token, cached profile, and cached screen data, and return to sign in. A successful sign out MUST broadcast a shared session-ended signal so every other open tab clears its tokens, profile, and cached screen data immediately. An already in-flight request may finish, and the API still accepts the old access token until its short lifetime ends. If the API cannot be reached, local credentials MUST still be cleared and the user MUST be told revocation was not confirmed.
-- **FR-008**: A self-service password change MUST replace stored credentials with the fresh token pair returned by the API and keep the caller signed in. A password change by an admin for another account MUST leave the admin's session and MUST NOT display token fields for the target.
+- **FR-008**: A self-service password change MUST replace stored credentials with the fresh token pair returned by the API and keep the caller signed in. A password change by an admin for another account MUST leave the admin's session unchanged and MUST NOT display token fields for the target.
 - **FR-009**: A throttled sign-in or renewal response MUST show the throttled message, stop automatic retries, and display no token or account data.
 - **FR-010**: The site MUST treat the API as the only authority for authentication and authorization. It MUST NOT fall back to cached or hardcoded data when the API refuses a request.
 
@@ -279,7 +279,7 @@ The management frontend ships as its own static site deployment with the API ori
 - **FR-043**: The management frontend MUST be its own static site deploy, separate from the API and the shop, with the API origin supplied by deployment configuration without a code change. This feature MUST deliver a host-neutral static artifact with deployment configuration and instructions, verified on a local static server, without a live hosting provider account or public URL. It MUST call only the configured API origin for JSON and its own origin for static assets.
 - **FR-044**: The management site MUST load no third-party scripts, fonts, analytics, or other network resources.
 - **FR-045**: Every deployed management page MUST carry the Content Security Policy from decision 41 as a response header, with the meta fallback for the directives that support it, and the site MUST work under that policy with no inline scripts, inline styles, inline event handlers, `eval`, or `new Function`.
-- **FR-046**: Every API request MUST send the access token only in the `Authorization` header and MUST NOT rely on cross-origin cookies or other credentials.
+- **FR-046**: On protected requests, the access token MUST appear only in the `Authorization` header; login, renewal, and logout send no bearer token. Every API request MUST NOT rely on cross-origin cookies or other credentials.
 
 **Verification**
 

@@ -168,7 +168,7 @@ management/
 │   ├── main.js              # NEW: config validation, boot, session listeners, router start
 │   ├── router.js            # NEW: hash routes, guards, screen mount and cleanup
 │   ├── session.js           # NEW: storage, renewal lock, BroadcastChannel, sign in and out
-│   ├── permissions.js       # NEW: presentation role and grantable role map
+│   ├── permissions.js       # NEW: presentation role, nav read flags, and grantable role map
 │   ├── api.js               # NEW: origin URL builder, bearer header, errors, one retry
 │   ├── dom.js               # NEW: safe DOM builder, text-only helpers, form and table primitives
 │   ├── format.js            # NEW: UTC formatting and parsing, exact value display

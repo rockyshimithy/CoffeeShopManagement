@@ -64,7 +64,10 @@ controls and to limit form choices. The server stays the authority for every req
 | `shift.create`, `shift.change`, `shift.delete` | yes | yes | yes | yes | no |
 | `stock.read` | yes | yes | yes | yes | yes |
 | `stock.record` | yes | yes | yes | yes | no |
+| `waste.read`, `activity.read` (navigation only; both follow `stock.read`) | yes | yes | yes | yes | yes |
 | `orders.read` (navigation only; API checks every store) | yes | yes | no | no | no |
+
+`waste.read` and `activity.read` gate only the `Waste report` and `Activity` navigation links; the API still enforces store scope on both reads.
 
 Grantable roles for account forms:
 - ADMIN may offer all five roles.
