@@ -121,7 +121,8 @@ of scope. A configured image origin would permit a network source that no manage
    clears local storage, clears memory and screen data, broadcasts `signed-out`, and routes to
    `#/sign-in` with the text `Your session has ended. Sign in again.`.
 6. A throttled sign-in or renewal shows the API `detail` in the alert region and does not retry
-   automatically. A network failure during renewal keeps the stored session, shows the text
+   automatically or offer a manual `Retry` control. A network failure during renewal keeps the
+   stored session, shows the text
    `Cannot reach the server. Check your connection and select Retry.` with a manual `Retry`
    control, sends no further request until `Retry` is pressed, and does not loop. A 5xx response
    during renewal keeps the stored session, shows the text
@@ -150,7 +151,7 @@ of scope. A configured image origin would permit a network source that no manage
 | 403 | Show the API `detail` as text in the alert region; keep the session; expose no refused data |
 | 404 | Show the API `detail` as text; if an invalid page, offer the First page control |
 | 409 | Show the API `detail` as text; keep the form ready for a manual resubmit |
-| 429 | Show the API `detail` as text; stop automatic retry |
+| 429 | Show the API `detail` as text; stop automatic retry; no manual `Retry` control |
 | 5xx or network failure | Show the fixed server message `The server could not complete the request. Select Retry to try again.` for 5xx, or the fixed connection message `Cannot reach the server. Check your connection and select Retry.` for a network failure, with a manual `Retry` control; keep the session for a protected screen; send no further request until Retry is pressed |
 
 ## 4. Shell, navigation, and routes

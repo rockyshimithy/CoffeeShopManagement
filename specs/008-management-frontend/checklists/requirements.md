@@ -77,3 +77,9 @@
   contract section 3 texts in FR-005 and uses the API `detail` wording in FR-009, US1 scenario
   8, and SC-011; A2 rewrites SC-010 around `MANAGEMENT_API_ORIGIN` and the API's
   `CORS_ALLOWED_ORIGINS` entry. Checklist items remain complete.
+- Refinement 2026-12-17, after the 2026-12-17 rerun 5 analyze report: I1 points research R6
+  and R11, contract section 5.1, and data-model state transition 3 at the API `detail` for 429
+  and names the 5xx fixed message with manual `Retry`; D1 shortens SC-013 to reference FR-046;
+  D2 shortens SC-004 to a browser-suite outcome that references FR-016; I2 adds "no manual
+  `Retry` control" for 429 to FR-005, FR-009, contract section 3 item 6, and the error table;
+  I3 removes SC-007 from T041's tags because T020 covers it. Checklist items remain complete.
