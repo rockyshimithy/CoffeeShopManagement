@@ -122,8 +122,8 @@ npm test
 ```
 
 Expected: Playwright builds the artifact, starts Django with the E2E environment
-(`TOKEN_ACCESS_LIFETIME_SECONDS=10` for a 10 second access token lifetime, high auth throttle
-limits, the management origin in `CORS_ALLOWED_ORIGINS`) and
+(`TOKEN_ACCESS_LIFETIME_SECONDS=10` for a 10 second access token lifetime,
+`AUTH_LOGIN_THROTTLE_RATE=1000/min` and `AUTH_REFRESH_THROTTLE_RATE=1000/min`, the management origin in `CORS_ALLOWED_ORIGINS`) and
 the static preview server, and the Chromium suite passes. The tests create their own records
 through the admin API. A failure report and trace are written under the ignored
 `management/test-results/` or `management/playwright-report/` directory.

@@ -38,7 +38,7 @@ Configuration input is the environment variable `MANAGEMENT_API_ORIGIN`, also ac
 
 - scheme `http` or `https`, one host, optional port;
 - no path, no trailing slash, no query, no fragment, no user info, no wildcard;
-- an invalid value fails the build with a non zero exit code and writes no usable `config.js`.
+- an invalid value fails the build with a non zero exit code, writes no usable `config.js`, and prints this exact diagnostic: `Invalid MANAGEMENT_API_ORIGIN: expected one exact origin (http or https, one host, optional port, no path, trailing slash, query, fragment, user info, or wildcard).` The same diagnostic is printed by `serve.mjs` when it exits non zero on an invalid value.
 
 The validator lives in one shared module, `management/src/origin.js`, imported by `build.mjs`,
 `serve.mjs`, and `main.js`; an invalid value also makes `serve.mjs` exit non zero.
@@ -394,6 +394,6 @@ serving the built artifact. Its required coverage:
 - A palette source check and a missing or invalid config check exercise the failure paths from
   sections 1 and 6.
 
-The Playwright server configuration uses `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and high
-auth throttle limits for the test API so expiry is observable without test cross-talk. The test
+The Playwright server configuration uses `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and
+`AUTH_LOGIN_THROTTLE_RATE=1000/min` and `AUTH_REFRESH_THROTTLE_RATE=1000/min` for the test API so expiry is observable without test cross-talk. The test
 database is isolated from any manual development database.

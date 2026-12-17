@@ -267,7 +267,7 @@ reload restore, access token expiry renewal, two-tab single renewal, sign-out cl
 tab, role-gated controls, forbidden messages from out-of-scope requests, markup rendered as text,
 the CSP header and meta tag, only configured origins requested, and zero third-party requests,
 plus the screen create/read/update/delete flows and the palette source checks. CI starts the API
-with `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and high auth throttle limits so expiry can
+with `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) and `AUTH_LOGIN_THROTTLE_RATE=1000/min` and `AUTH_REFRESH_THROTTLE_RATE=1000/min` so expiry can
 be exercised
 quickly without other tests hitting the throttle; a route-intercepted 429 case checks the UI's
 throttled message while the API throttle itself remains covered by pytest from 007.

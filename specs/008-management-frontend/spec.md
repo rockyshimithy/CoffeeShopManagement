@@ -133,7 +133,7 @@ A staff member chooses a date range and optional store and product filters on th
 
 **Acceptance Scenarios**:
 
-1. **Given** a waste report with a start and end day, **When** it is read, **Then** every waste event in the inclusive range appears page by page with item, quantity, note, actor, store, and instant, along with per-item totals and the grand total from the API.
+1. **Given** a waste report with a start and end day, **When** it is read, **Then** every waste event in the inclusive range appears page by page with product, quantity, note, actor, store, and instant, along with per-item totals and the grand total from the API.
 2. **Given** a range with no waste, **When** the report is read, **Then** an empty list and a zero grand total appear without an error screen.
 3. **Given** a start later than the end or a missing bound, **When** the report is submitted, **Then** the API's validation message is shown and no partial report appears.
 4. **Given** a store or product filter, **When** the report or feed is filtered, **Then** only matching rows in the actor's scope appear, and an out-of-scope store shows the API's forbidden message.
@@ -262,7 +262,7 @@ The management frontend ships as its own static site deployment with the API ori
 
 **Waste report and activity feed**
 
-- **FR-035**: The waste report MUST require a start and end UTC date, convert them to inclusive day bounds, support store and product filters, show the waste events page by page with item, quantity, note, actor, store, and instant, and show the per-item totals and grand total the API returns.
+- **FR-035**: The waste report MUST require a start and end UTC date, convert them to inclusive day bounds, support store and product filters, show the waste events page by page with product, quantity, note, actor, store, and instant, and show the per-item totals and grand total the API returns.
 - **FR-036**: A waste report with no matching events MUST show an empty list and the API's zero total without an error. An inverted or missing range MUST show the API's validation message.
 - **FR-037**: The activity feed MUST show the API's stock changes newest first page by page with deliveries, sales, waste, and counts mixed as the API returns them, and support store and product filters.
 - **FR-038**: An out-of-scope store or product filter MUST show the API's refusal message and expose no out-of-scope rows on either read.
