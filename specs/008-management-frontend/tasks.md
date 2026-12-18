@@ -406,3 +406,7 @@ once the stock tests exist. Keep the files listed per task disjoint during paral
 - T020 remains the canonical token leak suite; T041 covers the deploy, CSP, origin, and storage
   configuration angles. The no-store-assignments empty state case widens on purpose: T020 covers
   `#/shifts`, T029 covers accounts, stores, and employees, and T041 covers every allowed screen.
+
+## Phase 11: Convergence
+
+- [ ] T046 Make the Playwright suite repeatable on a reused development database: ensure every seeded name needed by a bounded `page_size=100` selector sorts onto the first selector page, or reset the isolated e2e database per run, then rerun `npm test` in `frontends/management/` against the accumulated `coffeeshop_e2e` database and record the pass count; change only feature test seeds or suite setup per FR-046, SC-013 (partial)
