@@ -8,7 +8,7 @@ source of truth for every request, field, validation message, and permission ref
 
 ## 1. Artifact and configuration contract
 
-The build produces `management/dist/` from `management/src/`, the canonical token file, and the
+The build produces `frontends/management/dist/` from `frontends/management/src/`, the canonical token file, and the
 configured API origin. It must contain:
 
 | File | Purpose |
@@ -40,7 +40,7 @@ Configuration input is the environment variable `MANAGEMENT_API_ORIGIN`, also ac
 - no path, no trailing slash, no query, no fragment, no user info, no wildcard;
 - an invalid value fails the build with a non zero exit code, writes no usable `config.js`, and prints this exact diagnostic: `Invalid MANAGEMENT_API_ORIGIN: expected one exact origin (http or https, one host, optional port, no path, trailing slash, query, fragment, user info, or wildcard).` The same diagnostic is printed by `serve.mjs` when it exits non zero on an invalid value.
 
-The validator lives in one shared module, `management/src/origin.js`, imported by `build.mjs`,
+The validator lives in one shared module, `frontends/management/src/origin.js`, imported by `build.mjs`,
 `serve.mjs`, and `main.js`; an invalid value also makes `serve.mjs` exit non zero.
 
 The generated `config.js` assigns:
@@ -352,14 +352,14 @@ showing the stored name, quantity, unit, and unit price from the API. Pagination
   `var(--color-secondary)`, `var(--color-dark-anchor)`, `var(--color-neutral)`,
   `var(--color-text)`, and `var(--color-accent)` for colour, plus the non-colour keywords
   `transparent` and `currentColor` where needed. Apart from those two keywords, no raw colour
-  literal appears in `management/src/` or in built management files other than the copied
+  literal appears in `frontends/management/src/` or in built management files other than the copied
   `dist/palette.css`.
-- `tests/test_management_frontend.py` asserts: the canonical file defines the six expected
+- `backend/tests/test_management_frontend.py` asserts: the canonical file defines the six expected
   variables; management source and built non-token files contain no colour literal apart from
   `transparent` and `currentColor`; management
   source contains none of `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`,
   `eval`, `new Function`, `.style.`, or `setAttribute("style"`; every export in
-  `management/src/*.js` and `management/src/screens/*.js` has a JSDoc block directly above it
+  `frontends/management/src/*.js` and `frontends/management/src/screens/*.js` has a JSDoc block directly above it
   containing `@param` for each named parameter and `@returns` for functions (or `@type` for
   non-function exports); the built `index.html` references only relative assets in contract
   order; the built artifact file list matches section 1 and contains no test files,

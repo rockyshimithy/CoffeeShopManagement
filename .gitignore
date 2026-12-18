@@ -43,5 +43,5 @@ media/
 .pi/*.log
 
 # 3D cafe static site
-3d-cafe/node_modules/
-3d-cafe/dist/
+frontends/3d-cafe/node_modules/
+frontends/3d-cafe/dist/

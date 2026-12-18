@@ -28,22 +28,22 @@ lint:
 	uv run ruff format --check .
 
 run:
-	uv run python src/manage.py runserver 0.0.0.0:8000
+	uv run python backend/manage.py runserver 0.0.0.0:8000
 
 run-dev:
-	DEBUG=True uv run python src/manage.py runserver 0.0.0.0:8000
+	DEBUG=True uv run python backend/manage.py runserver 0.0.0.0:8000
 
 run-prod:
-	DEBUG=False uv run python src/manage.py runserver 0.0.0.0:8000 --insecure
+	DEBUG=False uv run python backend/manage.py runserver 0.0.0.0:8000 --insecure
 
 test:
 	uv run pytest
 
 migrate:
-	uv run python src/manage.py migrate
+	uv run python backend/manage.py migrate
 
 admin:
-	uv run python src/manage.py create_admin --email "$(EMAIL)" --password "$(PASSWORD)"
+	uv run python backend/manage.py create_admin --email "$(EMAIL)" --password "$(PASSWORD)"
 
 clean-pyc:
 	find . -type d -name "__pycache__" -exec rm -rf {} +

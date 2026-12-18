@@ -33,7 +33,7 @@ PROFILE_FIELDS = {
     "date_joined",
 }
 TOKEN_FIELDS = {"access_token", "refresh_token", "token_type", "expires_in"}
-CORE_DIR = pathlib.Path(__file__).resolve().parents[1] / "src" / "core"
+CORE_DIR = pathlib.Path(__file__).resolve().parents[1] / "core"
 
 
 @pytest.fixture

@@ -198,7 +198,7 @@ def test_role_gate_exists(
 
 
 def test_derived_discrepancy_stays_in_services():
-    root = Path(__file__).resolve().parents[1] / "src" / "apps" / "inventory"
+    root = Path(__file__).resolve().parents[1] / "apps" / "inventory"
     source = root / "services.py"
     offenders = [
         f"{path.name}:{number}"

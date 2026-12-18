@@ -9,7 +9,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SRC = ROOT / "src"
+SRC = ROOT
 PACKAGE = SRC / "apps" / "inventory"
 HELPER = SRC / "apps" / "identity" / "permissions.py"
 WRITE_PATH = "services.py"
@@ -38,8 +38,12 @@ def _modules():
 
 
 def _modules_under_src():
-    """Every source module, minus the generated migrations."""
-    return sorted(path for path in SRC.rglob("*.py") if "migrations" not in path.parts)
+    """Every source module, minus the generated migrations and the test suite."""
+    return sorted(
+        path
+        for path in SRC.rglob("*.py")
+        if "migrations" not in path.parts and "tests" not in path.parts
+    )
 
 
 def _lines(path):
@@ -83,7 +87,7 @@ def test_the_helper_really_decides_roles():
 def test_no_role_comparison_outside_the_helper():
     """SC-004: authorization is decided in identity.permissions and nowhere else.
 
-    The scan covers every ``src/`` module outside the helper, so a later context
+    The scan covers every ``backend/`` module outside the helper, so a later context
     cannot add a second role decision either.
     """
     offenders = {

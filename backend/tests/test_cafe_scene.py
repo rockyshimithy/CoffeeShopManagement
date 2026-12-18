@@ -10,8 +10,10 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SRC_ROOT = Path(os.environ.get("CAFE_SRC_ROOT", str(REPO_ROOT / "3d-cafe" / "src")))
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SRC_ROOT = Path(
+    os.environ.get("CAFE_SRC_ROOT", str(REPO_ROOT / "frontends" / "3d-cafe" / "src"))
+)
 
 SERVICES = ("Software Engineering", "3D", "Cooking", "Games", "VR/XR")
 

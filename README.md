@@ -14,18 +14,21 @@ public shop that sells from the online pool.
 ## Layout
 
 ```text
-src/apps/identity      accounts, roles, store assignments
-src/apps/stores        stores
-src/apps/workforce     employees and shifts
-src/apps/catalog       products
-src/apps/inventory     stock rows and the stock ledger
-src/apps/commerce      orders
-src/apps/shop          the public shop, its pages, and /api/public/
-src/core               settings, urls, pager, transactions, shared fields
-tests/                 the suite
-specs/                 the spec chain, 001-foundation to 005-shop
-docs/MACRO.md          cross milestone decisions
-docs/GLOSSARY.md       the words this project uses in one sense
+backend/apps/identity      accounts, roles, store assignments
+backend/apps/stores        stores
+backend/apps/workforce     employees and shifts
+backend/apps/catalog       products
+backend/apps/inventory     stock rows and the stock ledger
+backend/apps/commerce      orders
+backend/apps/shop          the public shop, its pages, and /api/public/
+backend/core               settings, urls, pager, transactions, shared fields
+backend/tests/             the suite
+frontends/3d-cafe/         the static Three.js cafe scene
+frontends/management/      the staff management frontend
+design-tokens/             the canonical six colour palette
+specs/                     the spec chain, 001-foundation to 008-management-frontend
+docs/MACRO.md              cross milestone decisions
+docs/GLOSSARY.md           the words this project uses in one sense
 ```
 
 A context never imports another context's models. Reads and writes cross through the owning
@@ -41,7 +44,7 @@ context's `services.py`, so the dependency arrow points one way.
 ```bash
 docker compose up -d mongo
 uv sync
-uv run python src/manage.py migrate
+uv run python backend/manage.py migrate
 ```
 
 MongoDB runs from `docker-compose.yml` as a single node replica set. The checkout needs a
@@ -81,7 +84,7 @@ make admin EMAIL=owner@example.com PASSWORD=change-me-now
 If `make` is not installed on the host, the same target is:
 
 ```bash
-uv run python src/manage.py create_admin --email owner@example.com --password change-me-now
+uv run python backend/manage.py create_admin --email owner@example.com --password change-me-now
 ```
 
 ## The shop
@@ -109,7 +112,7 @@ The command writes through the same services the staff API uses, so a second run
 catalogue and adds nothing.
 
 ```bash
-uv run python src/manage.py populate_shop --email owner@example.com
+uv run python backend/manage.py populate_shop --email owner@example.com
 ```
 
 ## Images

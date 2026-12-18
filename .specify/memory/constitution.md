@@ -1,25 +1,22 @@
 # CoffeeShopManagement Constitution
 
 <!-- Sync Impact Report:
-Version change: 0.1.2 to 0.2.0
+Version change: 0.2.0 to 0.2.1
 Modified principles:
-  - 3. Strict Spec-Driven Development (SDD) Workflow: adds the two review gates, the reviewer
-    model separation, and the rule that a review report is part of the feature record.
+  - 1. Modular Monolith Architecture: module path wording changed from `src/apps/`
+    to `backend/apps/`, and `manage.py` is noted as living in `backend/`.
 Modified invariants: none
 Other changes:
-  - docs/WORKFLOW.md added as the procedure this principle refers to.
-  - AGENTS.md added at the repository root for any agent working in this project.
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-TODOs: None
+  - MACRO decision 46 records the `backend/` and `frontends/` layout paths.
+  - Frozen specs 001 to 007 keep their original paths as historical records.
+  - docs/WORKFLOW.md and AGENTS.md remain at the repository root.
 -->
 
 ## Core Principles
 
 ### 1. Modular Monolith Architecture
 - The application is a Modular Monolith built with Python 3.12+ and Django.
-- Every business domain must reside in its own isolated module under `src/apps/` (e.g., `src/apps/catalog`, `src/apps/stores`, `src/apps/workforce`). The Django app label stays the short name (`apps.catalog`), because `manage.py` lives in `src/`.
+- Every business domain must reside in its own isolated module under `backend/apps/` (e.g., `backend/apps/catalog`, `backend/apps/stores`, `backend/apps/workforce`). The Django app label stays the short name (`apps.catalog`), because `manage.py` lives in `backend/`.
 - **Domain Boundary Rule:** Direct imports of models or private code from another module are strictly forbidden. Inter-module communication must occur exclusively via explicit public service interfaces or internal domain events.
 
 ### 2. Ponytail Philosophy (Pragmatic Simplicity)
@@ -101,4 +98,4 @@ the tests pass.
 - **Versioning Policy:** The Constitution version adheres to semantic versioning: MAJOR for backward-incompatible changes, MINOR for additions or significant expansions, and PATCH for clarifications or minor refinements.
 - **Compliance Review:** All code contributions and architectural decisions MUST be reviewed for compliance with these principles before integration.
 
-**Version**: 0.2.0 | **Ratified**: 2026-09-10 | **Last Amended**: 2026-12-02
+**Version**: 0.2.1 | **Ratified**: 2026-09-10 | **Last Amended**: 2026-12-17

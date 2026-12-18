@@ -22,13 +22,13 @@ The package adds only `@playwright/test` as a development dependency and pins it
 runtime dependency is installed.
 
 ```bash
-cd management
+cd frontends/management
 npm install
 MANAGEMENT_API_ORIGIN=http://127.0.0.1:8000 npm run build
 MANAGEMENT_API_ORIGIN=http://127.0.0.1:8000 npm run serve -- --port 4173
 ```
 
-Expected: `management/dist/` contains `index.html`, `styles.css`, `palette.css`, `config.js`,
+Expected: `frontends/management/dist/` contains `index.html`, `styles.css`, `palette.css`, `config.js`,
 the source modules, and the `screens/` modules. The build exits non zero on an invalid
 `MANAGEMENT_API_ORIGIN`. The preview server prints the listening address and serves only `dist/`
 with the full Content Security Policy header. Keep this terminal running.
@@ -38,9 +38,9 @@ and stores, and start Django with the management origin allowed by CORS:
 
 ```bash
 docker compose up -d mongo
-uv run python src/manage.py migrate
+uv run python backend/manage.py migrate
 make admin EMAIL=owner@example.com PASSWORD=change-me-now
-uv run python src/manage.py populate_shop --email owner@example.com
+uv run python backend/manage.py populate_shop --email owner@example.com
 CORS_ALLOWED_ORIGINS=http://127.0.0.1:4173 make run-dev
 ```
 
@@ -105,7 +105,7 @@ In the browser developer tools:
    only management source file with raw colour values; the shop and 3D cafe keep their existing
    colours. Changing a value in that file and rebuilding changes the management screens without
    editing another management file.
-4. Confirm the shop and `3d-cafe` source files were not edited by this feature.
+4. Confirm the shop and `frontends/3d-cafe` source files were not edited by this feature.
 
 ## 5. Run the automated browser suite
 
@@ -114,10 +114,10 @@ Start MongoDB first, then:
 
 ```bash
 docker compose up -d mongo
-MONGO_DB=coffeeshop_e2e uv run python src/manage.py migrate
-MONGO_DB=coffeeshop_e2e uv run python src/manage.py create_admin \
+MONGO_DB=coffeeshop_e2e uv run python backend/manage.py migrate
+MONGO_DB=coffeeshop_e2e uv run python backend/manage.py create_admin \
   --email e2e-admin@example.com --password e2e-password-123
-cd management
+cd frontends/management
 npm test
 ```
 
@@ -126,7 +126,7 @@ Expected: Playwright builds the artifact, starts Django with the E2E environment
 `AUTH_LOGIN_THROTTLE_RATE=1000/min` and `AUTH_REFRESH_THROTTLE_RATE=1000/min`, the management origin in `CORS_ALLOWED_ORIGINS`) and
 the static preview server, and the Chromium suite passes. The tests create their own records
 through the admin API. A failure report and trace are written under the ignored
-`management/test-results/` or `management/playwright-report/` directory.
+`frontends/management/test-results/` or `frontends/management/playwright-report/` directory.
 
 The test command honors `MANAGEMENT_E2E_ADMIN_EMAIL` and `MANAGEMENT_E2E_ADMIN_PASSWORD` when
 supplied; the defaults match the admin created above. The suite does not require `agent-browser`.
@@ -141,7 +141,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: all existing tests pass, including `tests/test_management_frontend.py`, which checks
+Expected: all existing tests pass, including `backend/tests/test_management_frontend.py`, which checks
 the token file, management raw colour rule, banned HTML sinks, JSDoc tags, artifact file list,
 and relative artifact references. The shop and 3D cafe tests still pass, and no Django migration
 was added.

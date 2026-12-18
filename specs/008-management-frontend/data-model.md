@@ -23,7 +23,7 @@ CSS custom properties on `:root`; in management files the raw colour values live
 | `--color-accent` | Attention, warnings, destructive and low stock emphasis |
 
 Management styles consume only these six variables. The build copies the token file to
-`management/dist/palette.css`; changing the canonical file and rebuilding updates every
+`frontends/management/dist/palette.css`; changing the canonical file and rebuilding updates every
 management screen.
 
 ### Screen routes
@@ -46,7 +46,7 @@ Unknown routes go to `#/sign-in` when signed out and to `#/shifts` when signed i
 
 ### Presentation permission map
 
-`management/src/permissions.js` holds the role matrix used only to render or omit navigation and
+`frontends/management/src/permissions.js` holds the role matrix used only to render or omit navigation and
 controls and to limit form choices. The server stays the authority for every request.
 
 | Action | ADMIN | REGIONAL_MANAGER | MANAGER | SUPERVISOR | BARISTA |

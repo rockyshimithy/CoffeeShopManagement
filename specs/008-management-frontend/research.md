@@ -4,15 +4,15 @@ Phase 0 decisions. Each entry states the decision, why it wins here, and what wa
 The decisions resolve the technical unknowns in the spec and in the 2026-12-16
 clarifications, including the host-neutral deploy scope and the browser test suite.
 
-## R1. A top-level `management/` static site in plain ES modules with a Node built-in build
+## R1. A top-level `frontends/management/` static site in plain ES modules with a Node built-in build
 
-**Decision**: add a top-level `management/` folder holding `src/` ES2022 modules, `index.html`,
+**Decision**: add a top-level `frontends/management/` folder holding `src/` ES2022 modules, `index.html`,
 `styles.css`, a Node built-in `build.mjs`, a Node built-in `serve.mjs`, Playwright config, tests,
 and deploy notes. `build.mjs` copies the source modules and stylesheet to `dist/`, copies the
 canonical token stylesheet to `dist/palette.css`, writes `dist/config.js` from the validated API
 origin, and writes the meta Content Security Policy into `dist/index.html`. No framework, no
 bundler, and no runtime JavaScript dependency are added. Node 22 or newer is the build and test
-runtime, matching the existing `3d-cafe` job; the current machine has Node 26.15.0 and npm
+runtime, matching the existing `cafe` CI job; the current machine has Node 26.15.0 and npm
 11.21.3.
 
 **Rationale**: the three surfaces deploy independently (decision 43), so the management site owns
@@ -23,7 +23,7 @@ the modules unbundled is valid because the browser loads only same-origin files 
 and substitution, so the only new dependency is the browser test runner, which never ships.
 
 **Alternatives considered**: React, Vue, Svelte, or Lit (new runtime dependency, toolchain, and
-bundle for forms and tables); esbuild bundling (the `3d-cafe` build needs it to inline `three`,
+bundle for forms and tables); esbuild bundling (the `frontends/3d-cafe` build needs it to inline `three`,
 but management has no package to inline, so Node built-ins suffice); server-rendered Django pages
 (decision 43 makes the management frontend a separate static deploy); generating the site from a
 Python build command (couples the frontend deploy to the Django environment).
@@ -35,7 +35,7 @@ token file required by decision 45. It defines the six palette roles as CSS cust
 `:root`: `--color-primary`, `--color-secondary`, `--color-dark-anchor`, `--color-neutral`,
 `--color-text`, and `--color-accent`. Within this feature only this file contains raw colour
 values; the shop and 3D cafe keep their existing values. The build copies
-it to `management/dist/palette.css`; `management/src/index.html` links `./palette.css` before
+it to `frontends/management/dist/palette.css`; `frontends/management/src/index.html` links `./palette.css` before
 `./styles.css`; management styles and scripts consume only the variables. The shop and 3D cafe
 are not edited in this feature.
 
@@ -54,13 +54,13 @@ unused generated file would drift).
 
 **Decision**: `MANAGEMENT_API_ORIGIN` is the single deployment input. It must be an exact
 `http://` or `https://` origin with a host and optional port, with no path, query, fragment,
-trailing slash, or wildcard. One shared module, `management/src/origin.js`, implements the
-exact-origin validator and is imported by `build.mjs`, `serve.mjs`, and `management/src/main.js`.
+trailing slash, or wildcard. One shared module, `frontends/management/src/origin.js`, implements the
+exact-origin validator and is imported by `build.mjs`, `serve.mjs`, and `frontends/management/src/main.js`.
 `build.mjs` validates it, fails the build when it is invalid, writes `dist/config.js` with `globalThis.MANAGEMENT_CONFIG = Object.freeze({ apiOrigin: "..." })`,
 and writes `dist/index.html`'s meta Content Security Policy with that origin in `connect-src` and
 `img-src 'self'`. The committed default for local development is a loopback origin on port 8000.
 `serve.mjs` takes the same origin, sets the full response header Content Security Policy from
-decision 41 on every page, and serves only the built artifact. `management/DEPLOY.md` records the
+decision 41 on every page, and serves only the built artifact. `frontends/management/DEPLOY.md` records the
 exact header value and the build command so any static host can serve the artifact. The CSP
 meta tag contains the nine directives that support meta, omitting `frame-ancestors`; the response
 header contains all ten directives. No inline script, inline style, inline event handler, or
@@ -103,7 +103,7 @@ a query-string only router (poorer back/forward and deep-link behavior).
 **Decision**: create `dom.js` with one element builder that creates nodes with
 `document.createElement`, assigns attributes through properties or safe attribute APIs, and adds
 children as text nodes or elements. Every API-supplied string goes through `textContent` or a
-form control value. `management/src` contains no use of `innerHTML`, `outerHTML`,
+form control value. `frontends/management/src` contains no use of `innerHTML`, `outerHTML`,
 `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, inline script, inline style, or
 inline event handler. Styling uses classes from `styles.css`; `hidden` toggles visibility, and no
 JavaScript sets `.style` properties. Destructive actions ask for confirmation through the
@@ -247,7 +247,7 @@ is not a palette choice (`transparent`, `currentColor`). The neutral and primary
 backgrounds and surfaces, secondary supports highlighted or low emphasis surfaces, dark anchor
 and text carry headings and readable text, primary marks primary actions, and accent marks
 attention, destructive warnings, and low stock. No hex, rgb, hsl, or named palette colour
-literal appears in `management/src/index.html`, `management/src/styles.css`, or any management
+literal appears in `frontends/management/src/index.html`, `frontends/management/src/styles.css`, or any management
 JavaScript. Within management files the canonical token file is the only source of raw values.
 
 **Rationale**: decision 45 asks for one role per colour with a 60/30/10 usage balance and no raw
@@ -263,8 +263,8 @@ CSS (breaks the single source rule); an inline style block in the page (blocked 
 
 ## R11. Playwright Test is the CI browser suite; agent-browser is an optional agent tool
 
-**Decision**: add only `@playwright/test` as a development dependency in `management/package.json`,
-pinned to an exact version with `management/package-lock.json` committed, and run Chromium in CI.
+**Decision**: add only `@playwright/test` as a development dependency in `frontends/management/package.json`,
+pinned to an exact version with `frontends/management/package-lock.json` committed, and run Chromium in CI.
 The Playwright suite runs against the real Django API, MongoDB replica set, and the local
 `serve.mjs` static server, with the real built artifact. It covers sign-in and wrong credentials,
 reload restore, access token expiry renewal, two-tab single renewal, sign-out clearing another
@@ -294,14 +294,14 @@ setup for the same job).
 
 ## R12. Verification layers: source asserts in pytest and a dedicated management CI job
 
-**Decision**: add `tests/test_management_frontend.py` with database-free source asserts: the six
+**Decision**: add `backend/tests/test_management_frontend.py` with database-free source asserts: the six
 palette variables exist in the canonical token file, management source and built non-token files
 contain no raw colour literal, management source contains no banned HTML or script sink, every
-export in `management/src/*.js` and `management/src/screens/*.js` carries a JSDoc block with
+export in `frontends/management/src/*.js` and `frontends/management/src/screens/*.js` carries a JSDoc block with
 `@param` and `@returns` tags (or `@type` for non-function exports), the built HTML references
 only relative assets in contract order, and the built artifact file list matches contract
 section 1 with no test files, package files, lockfile, or documentation, and the build, preview
-server, and runtime modules all reference the shared `management/src/origin.js` validator. Add one `management`
+server, and runtime modules all reference the shared `frontends/management/src/origin.js` validator. Add one `management`
 job to `.github/workflows/ci.yml` that installs Node 22 and npm dependencies, installs Playwright
 Chromium with system dependencies, starts the existing MongoDB replica set pattern, applies
 migrations, creates an admin on an isolated database, builds the artifact with the loopback API
@@ -324,7 +324,7 @@ slip in despite browser tests); one giant CI job (slower feedback and one failur
 **Decision**: `serve.mjs` is a tiny Node built-in HTTP server for `dist/` that serves only GET
 and HEAD, maps MIME types for HTML, CSS, and JavaScript, rejects path traversal, and sends the
 decision 41 Content Security Policy header on every response. Playwright uses it as the frontend
-origin; manual quickstart uses it too. `management/DEPLOY.md` documents the exact build command
+origin; manual quickstart uses it too. `frontends/management/DEPLOY.md` documents the exact build command
 with `MANAGEMENT_API_ORIGIN`, the artifact files, the required response header (matching the
 generated meta policy plus `frame-ancestors 'none'`), and the cross-origin allowlist note for the
 API. No hosting provider account, credential, or public URL is part of this feature. TLS is a

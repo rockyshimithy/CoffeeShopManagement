@@ -11,7 +11,7 @@ before or after this phase.
 ## Summary
 
 This is the staff frontend and deploy slice of the M7 milestone. It adds a top-level
-`management/` static site in plain ES2022 modules, built with Node built-ins, that signs in with
+`frontends/management/` static site in plain ES2022 modules, built with Node built-ins, that signs in with
 the 007 bearer token API, keeps the access token in memory, stores the refresh token in browser
 local storage, coordinates one renewal across tabs with Web Locks and BroadcastChannel, and
 clears every tab's session on sign out.
@@ -25,14 +25,14 @@ All API supplied text is rendered through a DOM builder that forbids HTML sinks.
 
 The feature also adds the single canonical palette file at `design-tokens/palette.css` and
 applies its six roles to the management stylesheet through CSS variables. The shop and 3D cafe
-are not changed. `management/src/origin.js` is the single shared exact-origin validator imported by
+are not changed. `frontends/management/src/origin.js` is the single shared exact-origin validator imported by
 `build.mjs`, `serve.mjs`, and `main.js`. `build.mjs` copies the token file into the artifact,
 writes `config.js` from one validated API origin, and writes the meta Content Security Policy
 into `index.html`. `serve.mjs` previews the artifact with the full response header policy and
 host-neutral `DEPLOY.md` records the required header and build command.
 
 Verification adds a development and CI only Playwright Test suite for the browser-side rules and
-a database-free `tests/test_management_frontend.py` source assert module. `agent-browser` may be
+a database-free `backend/tests/test_management_frontend.py` source assert module. `agent-browser` may be
 used optionally by the implementer to inspect the running site; it is not a package dependency
 or CI step.
 
@@ -46,7 +46,7 @@ Python 3.12 remains the only runtime for the Django API and the source asserts. 
 compiler and no frontend framework are added.
 
 **Primary Dependencies**: the Python dependency set is unchanged. The management package adds
-only `@playwright/test`, pinned to an exact version with `management/package-lock.json`
+only `@playwright/test`, pinned to an exact version with `frontends/management/package-lock.json`
 committed, as a development dependency for the browser test suite. Build and preview use Node
 built-ins. `agent-browser` is an optional local implementer aid outside the package and CI.
 
@@ -57,9 +57,9 @@ state through a BroadcastChannel and serialize renewal through a Web Lock under
 `management.refresh.v1`.
 
 **Testing**: the existing pytest suite stays green and gains
-`tests/test_management_frontend.py` with source asserts for the canonical token file, the raw
+`backend/tests/test_management_frontend.py` with source asserts for the canonical token file, the raw
 colour rule, banned HTML sinks, JSDoc tags, artifact file list, and relative artifact references. The Playwright
-Test Chromium suite in `management/tests/` runs against the real built artifact, a real Django
+Test Chromium suite in `frontends/management/tests/` runs against the real built artifact, a real Django
 server, and a MongoDB replica set through `serve.mjs`. A new `management` CI job runs it on an
 isolated database; the existing lint and cafe jobs are unchanged, and the tests job gains a Node
 22 setup step so the pytest source asserts can run the build. Tests cover the
@@ -100,11 +100,11 @@ routes.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| 1. Modular monolith, module under `src/apps/` | PASS | This feature adds no Django app or Python production code. `management/` is the independent static surface required by decisions 41 and 43, alongside `3d-cafe/`. No file under `src/apps/` changes. |
+| 1. Modular monolith, module under `backend/apps/` | PASS | This feature adds no Django app or Python production code. `frontends/management/` is the independent static surface required by decisions 41 and 43, alongside `frontends/3d-cafe/`. No file under `backend/apps/` changes. |
 | 1. Domain boundary rule | PASS | The frontend imports no Django module and touches no context model. It only calls existing HTTP routes and never imports another context's internals. |
 | 2. Ponytail, no unneeded patterns | PASS | No framework, no bundler, no runtime JavaScript library, no state library, and no new backend route are added. Build and preview use Node built-ins. The single development dependency exists only for the clarified browser test requirement and never ships. |
 | 3. Strict SDD | PASS | Spec 008 is written and clarified with three recorded answers. Plan, tasks, analyze, implement, and converge follow in order. |
-| 4. Code quality, type hints, tests | PASS | Every export in `management/src/*.js` and `management/src/screens/*.js` carries a JSDoc block with `@param` and `@returns` tags (or `@type` for non-function exports), checked by `tests/test_management_frontend.py`. Ruff covers the new Python test; the browser suite covers the screens and client rules. |
+| 4. Code quality, type hints, tests | PASS | Every export in `frontends/management/src/*.js` and `frontends/management/src/screens/*.js` carries a JSDoc block with `@param` and `@returns` tags (or `@type` for non-function exports), checked by `backend/tests/test_management_frontend.py`. Ruff covers the new Python test; the browser suite covers the screens and client rules. |
 | I1 store scoped access | PASS | The frontend never widens or replaces API scoping. Lists and forms use only records the API returns; direct out-of-scope routes still call the API and display its forbidden message. The client permission map is presentation only (R7). |
 | I2 pool isolation | PASS | Movement forms offer only `RECEIVED` and `WASTE` for a branch pool and never offer `SOLD` there. The frontend writes one movement or one count per request and sends no transfer operation. |
 | I3 one product identity | PASS | No product write screen exists. Stock and order screens display the names and snapshot fields returned by the API without copying or rewriting them. |
@@ -127,7 +127,7 @@ triggers, role map, and deploy header are recorded in the contract and quickstar
 |---|---|
 | One development dependency, `@playwright/test` | FR-046 and SC-013 require an automated browser suite for rules pytest cannot see, including hidden controls, markup safety, CSP, origin allowlisting, cross-tab renewal, and sign-out clearing other tabs. It is pinned exact, is development and CI only, and never ships in `dist/`. A manual checklist or an assertionless browser CLI cannot gate CI. |
 | `design-tokens/palette.css` at the repository root | Decision 45 requires one canonical token file for all frontends. A shared file copied into the management artifact is simpler than duplicating values in stylesheets and lets the later shop and 3D retrofits consume one source. |
-| One shared exact-origin validator module, `management/src/origin.js` | `build.mjs`, `serve.mjs`, and `main.js` must enforce the same exact-origin rule. One plain ES module imported by Node and the browser keeps the rule in one place with no dependency. |
+| One shared exact-origin validator module, `frontends/management/src/origin.js` | `build.mjs`, `serve.mjs`, and `main.js` must enforce the same exact-origin rule. One plain ES module imported by Node and the browser keeps the rule in one place with no dependency. |
 | Hash routing instead of History API routing | A host-neutral static site cannot assume server rewrite rules. Hash routes work from any static path with no hosting configuration and still support reload and browser back and forward. |
 | Web Locks plus BroadcastChannel session coordination | The clarified spec requires one renewal request across tabs and immediate sign-out in other tabs, while 007 has no server grace window and rejects persisting the access token. In-memory tokens plus a shared lock and broadcast channel satisfy both rules; a timer, a localStorage flag, or server changes do not. |
 | A client presentation permission map | The API has no capability route and backend changes are out of scope, yet FR-011 requires controls for disallowed roles not to be offered. The small map mirrors the known role matrix for display only; the API remains authoritative, and waiting for a 403 to hide a control would violate the spec. |
@@ -153,66 +153,76 @@ specs/008-management-frontend/
 ### Source Code (repository root)
 
 ```text
+backend/
+├── manage.py                # Existing: Django entry point, moved from src/
+├── apps/                    # Existing contexts, moved from src/apps/
+├── core/                    # Existing shared code, moved from src/core/
+├── mongo_migrations/        # Existing migrations, moved from src/mongo_migrations/
+└── tests/
+    └── test_management_frontend.py # NEW: database-free source asserts
+
+frontends/
+├── 3d-cafe/                 # Existing static Three.js scene, moved from 3d-cafe/
+└── management/
+    ├── package.json             # NEW: private, Node >=22, scripts, exact Playwright dev pin
+    ├── package-lock.json        # NEW: generated by npm install
+    ├── build.mjs                # NEW: validate origin, copy modules/token, write config and meta CSP
+    ├── serve.mjs                # NEW: static preview server with the full CSP response header
+    ├── playwright.config.js     # NEW: build, API and preview webServer setup, Chromium
+    ├── DEPLOY.md                # NEW: host-neutral build, header, CORS origin instructions
+    ├── src/
+    │   ├── index.html           # NEW: shell, meta CSP placeholder, relative asset links
+    │   ├── styles.css           # NEW: all layout and component styles using token variables only
+    │   ├── origin.js            # NEW: shared exact-origin validator for build, preview, runtime
+    │   ├── main.js              # NEW: config validation, boot, session listeners, router start
+    │   ├── router.js            # NEW: hash routes, guards, screen mount and cleanup
+    │   ├── session.js           # NEW: storage, renewal lock, BroadcastChannel, sign in and out
+    │   ├── permissions.js       # NEW: presentation role, nav read flags, and grantable role map
+    │   ├── api.js               # NEW: origin URL builder, bearer header, errors, one retry
+    │   ├── dom.js               # NEW: safe DOM builder, text-only helpers, form and table primitives
+    │   ├── format.js            # NEW: UTC formatting and parsing, exact value display
+    │   ├── ui.js                # NEW: header, nav, alert, loading, empty, pager, confirmation
+    │   └── screens/
+    │       ├── sign-in.js       # NEW
+    │       ├── profile.js       # NEW
+    │       ├── accounts.js      # NEW
+    │       ├── stores.js        # NEW
+    │       ├── employees.js     # NEW
+    │       ├── shifts.js        # NEW
+    │       ├── stock.js         # NEW
+    │       ├── stock-history.js # NEW
+    │       ├── waste.js         # NEW
+    │       ├── activity.js      # NEW
+    │       └── orders.js        # NEW
+    └── tests/
+        ├── helpers.js           # NEW: API seeding and session helpers through Playwright request
+        ├── auth.spec.js         # NEW: sign in, restore, expiry renewal, tabs, sign out, throttle UI
+        ├── permissions.spec.js  # NEW: role controls, form choices, forbidden responses
+        ├── screens.spec.js      # NEW: accounts, stores, employees, shifts flows
+        ├── inventory.spec.js    # NEW: stock, history, movement, count, waste, activity flows
+        ├── orders.spec.js       # NEW: read only order list and forbidden case
+        └── security.spec.js     # NEW: markup text, CSP, origins, storage and token leak checks
+
 design-tokens/
 └── palette.css              # NEW: canonical six colour variable file
 
-management/
-├── package.json             # NEW: private, Node >=22, scripts, exact Playwright dev pin
-├── package-lock.json        # NEW: generated by npm install
-├── build.mjs                # NEW: validate origin, copy modules/token, write config and meta CSP
-├── serve.mjs                # NEW: static preview server with the full CSP response header
-├── playwright.config.js     # NEW: build, API and preview webServer setup, Chromium
-├── DEPLOY.md                # NEW: host-neutral build, header, CORS origin instructions
-├── src/
-│   ├── index.html           # NEW: shell, meta CSP placeholder, relative asset links
-│   ├── styles.css           # NEW: all layout and component styles using token variables only
-│   ├── origin.js            # NEW: shared exact-origin validator for build, preview, runtime
-│   ├── main.js              # NEW: config validation, boot, session listeners, router start
-│   ├── router.js            # NEW: hash routes, guards, screen mount and cleanup
-│   ├── session.js           # NEW: storage, renewal lock, BroadcastChannel, sign in and out
-│   ├── permissions.js       # NEW: presentation role, nav read flags, and grantable role map
-│   ├── api.js               # NEW: origin URL builder, bearer header, errors, one retry
-│   ├── dom.js               # NEW: safe DOM builder, text-only helpers, form and table primitives
-│   ├── format.js            # NEW: UTC formatting and parsing, exact value display
-│   ├── ui.js                # NEW: header, nav, alert, loading, empty, pager, confirmation
-│   └── screens/
-│       ├── sign-in.js       # NEW
-│       ├── profile.js       # NEW
-│       ├── accounts.js      # NEW
-│       ├── stores.js        # NEW
-│       ├── employees.js     # NEW
-│       ├── shifts.js        # NEW
-│       ├── stock.js         # NEW
-│       ├── stock-history.js # NEW
-│       ├── waste.js         # NEW
-│       ├── activity.js      # NEW
-│       └── orders.js        # NEW
-└── tests/
-    ├── helpers.js           # NEW: API seeding and session helpers through Playwright request
-    ├── auth.spec.js         # NEW: sign in, restore, expiry renewal, tabs, sign out, throttle UI
-    ├── permissions.spec.js  # NEW: role controls, form choices, forbidden responses
-    ├── screens.spec.js      # NEW: accounts, stores, employees, shifts flows
-    ├── inventory.spec.js    # NEW: stock, history, movement, count, waste, activity flows
-    ├── orders.spec.js       # NEW: read only order list and forbidden case
-    └── security.spec.js     # NEW: markup text, CSP, origins, storage and token leak checks
-
-tests/
-└── test_management_frontend.py # NEW: database-free source asserts
-
 .github/workflows/
-└── ci.yml                   # CHANGED: one management job, Node 22 in the tests job; lint and cafe unchanged
+└── ci.yml                   # CHANGED: one management job, Node 22 in the tests job; lint unchanged
 
-.gitignore                   # CHANGED: management node_modules, dist, reports, test results
+.gitignore                   # CHANGED: frontends/management and frontends/3d-cafe ignore paths
 ```
 
-**Structure Decision**: `management/` is one self contained top-level folder next to `src/`,
-`tests/`, and `3d-cafe/`, because decisions 41 and 43 make the management frontend an independent
-static deploy. No Django app or model changes. The canonical token file sits in a shared top level
-`design-tokens/` folder so future frontends can consume it without copying values into code.
-Source modules are split by responsibility: session and API behavior, safe DOM creation, routing,
-presentation permissions, and one module per screen. The build copies `src/` and the canonical
-token stylesheet to `dist/`; `dist/`, `node_modules/`, Playwright reports, and test results are
-ignored by git and never committed.
+**Structure Decision**: `frontends/management/` is one self contained folder under `frontends/` next to
+`frontends/3d-cafe/`, and the Django project lives under `backend/` in line with decision 46,
+because decisions 41 and 43 make the management frontend an independent static deploy. The existing
+contexts and test suite move unchanged to `backend/apps/` and `backend/tests/`, with
+`backend/tests/test_management_frontend.py` as the new source assert module. No Django app or model
+changes. The canonical token file sits in a shared top level `design-tokens/` folder so future
+frontends can consume it without copying values into code. Source modules are split by
+responsibility: session and API behavior, safe DOM creation, routing, presentation permissions, and
+one module per screen. The build copies `src/` and the canonical token stylesheet to `dist/`;
+`dist/`, `node_modules/`, Playwright reports, and test results are ignored by git and never
+committed.
 
 ## Contract and Design Summary
 
@@ -227,7 +237,7 @@ presentation map, and confirms no server data model changes.
 
 | Phase | Content | Exit |
 |---|---|---|
-| 1. Setup | `design-tokens/palette.css`, `management/package.json` and lockfile, `management/src/index.html`, `build.mjs`, `serve.mjs`, `.gitignore`, CI management job scaffold, canonical token source assert | A valid `MANAGEMENT_API_ORIGIN` builds a self contained `dist/` with the meta CSP, an invalid one fails, the preview server sends the header, and the existing suite still passes |
+| 1. Setup | `design-tokens/palette.css`, `frontends/management/package.json` and lockfile, `frontends/management/src/index.html`, `build.mjs`, `serve.mjs`, `.gitignore`, CI management job scaffold, canonical token source assert | A valid `MANAGEMENT_API_ORIGIN` builds a self contained `dist/` with the meta CSP, an invalid one fails, the preview server sends the header, and the existing suite still passes |
 | 2. Foundational | `styles.css` with palette variables, `dom.js`, `format.js`, `api.js`, `session.js`, `router.js`, `permissions.js`, `ui.js`, `main.js`, test helper scaffolding | The page boots, validates config, renders the shell and sign-in route, and source asserts pass for the modules present with no HTML sinks or raw colour values; full asserts rerun in T044 |
 | 3. US1 Authentication and session | Sign in, profile and own password, reload restore, one renewal and retry, cross-tab single renewal, cross-tab sign out, throttle and connection states | The session lifecycle passes in Playwright, tokens never leak, and two tabs coordinate renewal and sign out |
 | 4. US2 Role and store presentation | Route guard behavior, nav and control hiding, grantable role and store choices, forbidden message display | Barista and manager surfaces match the role map, and direct out-of-scope requests show the API detail with no data |
@@ -242,8 +252,8 @@ presentation map, and confirms no server data model changes.
 
 | Requirement | Home |
 |---|---|
-| FR-001, FR-002 | `management/src/screens/sign-in.js`, `api.js`, `session.js`, `tests/auth.spec.js` |
-| FR-003 | `session.js`, `api.js`, `tests/security.spec.js`, `tests/test_management_frontend.py` |
+| FR-001, FR-002 | `frontends/management/src/screens/sign-in.js`, `api.js`, `session.js`, `tests/auth.spec.js` |
+| FR-003 | `session.js`, `api.js`, `tests/security.spec.js`, `backend/tests/test_management_frontend.py` |
 | FR-004 | `session.js`, `main.js`, `tests/auth.spec.js` |
 | FR-005 | `api.js`, `session.js`, `tests/auth.spec.js` |
 | FR-006 | `session.js`, `tests/auth.spec.js` |
@@ -253,7 +263,7 @@ presentation map, and confirms no server data model changes.
 | FR-010 | `api.js`, `screens/*.js`, `tests/permissions.spec.js` |
 | FR-011, FR-012 | `router.js`, `permissions.js`, `ui.js`, `screens/*.js`, `tests/permissions.spec.js` |
 | FR-013, FR-014 | `api.js`, `dom.js`, `ui.js`, `screens/*.js`, `tests/screens.spec.js`, `tests/auth.spec.js` |
-| FR-015 | `dom.js`, `screens/*.js`, `tests/security.spec.js`, `tests/test_management_frontend.py` |
+| FR-015 | `dom.js`, `screens/*.js`, `tests/security.spec.js`, `backend/tests/test_management_frontend.py` |
 | FR-016 | `ui.js`, `screens/*.js`, `tests/screens.spec.js`, `tests/inventory.spec.js` |
 | FR-017 | `screens/*.js`, `tests/screens.spec.js`, `tests/inventory.spec.js` |
 | FR-018 | `format.js`, `screens/*.js`, `tests/screens.spec.js`, `tests/inventory.spec.js` |
@@ -265,9 +275,9 @@ presentation map, and confirms no server data model changes.
 | FR-029, FR-030, FR-031, FR-032, FR-033, FR-034 | `screens/stock.js`, `screens/stock-history.js`, `format.js`, `permissions.js`, `tests/inventory.spec.js`, `tests/permissions.spec.js` |
 | FR-035, FR-036, FR-037, FR-038 | `screens/waste.js`, `screens/activity.js`, `format.js`, `tests/inventory.spec.js` |
 | FR-039, FR-040 | `screens/orders.js`, `permissions.js`, `tests/orders.spec.js`, `tests/permissions.spec.js` |
-| FR-041 | `design-tokens/palette.css`, `build.mjs`, `src/styles.css`, `src/index.html`, `tests/test_management_frontend.py` |
-| FR-042 | No edits under `src/apps/shop` or `3d-cafe`; `quickstart.md` step 4; build input check in `tests/test_management_frontend.py` |
+| FR-041 | `design-tokens/palette.css`, `build.mjs`, `src/styles.css`, `src/index.html`, `backend/tests/test_management_frontend.py` |
+| FR-042 | No edits under `backend/apps/shop` or `frontends/3d-cafe`; `quickstart.md` step 4; build input check in `backend/tests/test_management_frontend.py` |
 | FR-043 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `src/main.js`, `src/index.html`, `tests/security.spec.js` |
 | FR-044 | `src/origin.js`, `build.mjs`, `serve.mjs`, `DEPLOY.md`, `tests/security.spec.js` |
 | FR-045 | `api.js`, `session.js`, `tests/auth.spec.js`, `tests/security.spec.js` |
-| FR-046 | `management/playwright.config.js`, `management/tests/**`, `management/package.json`, `.github/workflows/ci.yml`, `quickstart.md` |
+| FR-046 | `frontends/management/playwright.config.js`, `frontends/management/tests/**`, `frontends/management/package.json`, `.github/workflows/ci.yml`, `quickstart.md` |

@@ -23,12 +23,13 @@ dev = [
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "core.settings"
-pythonpath = ["src"]
-testpaths = ["tests"]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
 addopts = "-q"
 
 [tool.ruff]
-exclude = ["**/migrations/", "src/mongo_migrations/", "specs/"]
+src = ["backend"]
+exclude = ["**/migrations/", "backend/mongo_migrations/", "specs/"]
 
 [tool.ruff.lint]
 # Django's Meta.indexes is a plain list by design, so RUF012 is a false positive there.
