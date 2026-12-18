@@ -1,0 +1,287 @@
+/*
+ * Management frontend styles.
+ *
+ * Every colour uses one of the six palette variables from the canonical token
+ * file, plus the neutral keywords transparent and currentColor where needed.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-neutral);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: var(--color-dark-anchor);
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  background: var(--color-dark-anchor);
+  color: var(--color-neutral);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--color-neutral);
+}
+
+.app-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.app-header nav a {
+  color: var(--color-neutral);
+  text-decoration: none;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+}
+
+.app-header nav a:hover,
+.app-header nav a:focus {
+  background: var(--color-secondary);
+  color: var(--color-text);
+}
+
+.user-summary {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+main {
+  padding: 1.25rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.screen h2,
+.screen h3 {
+  color: var(--color-dark-anchor);
+}
+
+.toolbar,
+.filters,
+.actions,
+.week-controls,
+.view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.75rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-neutral);
+  border: 1px solid var(--color-dark-anchor);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+fieldset {
+  border: 1px solid var(--color-dark-anchor);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+legend {
+  font-weight: 600;
+}
+
+.btn {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--color-dark-anchor);
+  background: var(--color-primary);
+  color: var(--color-text);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-secondary {
+  background: var(--color-secondary);
+}
+
+.btn-danger {
+  background: var(--color-accent);
+  color: var(--color-neutral);
+}
+
+.alert {
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.75rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  background: var(--color-neutral);
+  color: var(--color-text);
+}
+
+.notice {
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--color-dark-anchor);
+  border-radius: 4px;
+  background: var(--color-secondary);
+  color: var(--color-text);
+}
+
+.status {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border-left: 4px solid var(--color-secondary);
+  background: var(--color-neutral);
+  color: var(--color-text);
+}
+
+.loading {
+  color: var(--color-dark-anchor);
+  font-style: italic;
+}
+
+.empty {
+  color: var(--color-dark-anchor);
+  padding: 0.75rem 0;
+}
+
+.field-error {
+  color: var(--color-accent);
+  font-size: 0.9rem;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--color-secondary);
+  vertical-align: top;
+}
+
+.data-table thead th {
+  background: var(--color-secondary);
+  color: var(--color-text);
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-neutral);
+}
+
+.data-table td .btn {
+  margin-right: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+.pager-label {
+  font-weight: 600;
+}
+
+.low-flag {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.sign-in {
+  max-width: 420px;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-secondary);
+  border-radius: 6px;
+  background: var(--color-neutral);
+}
+
+.sign-in h1 {
+  margin-top: 0;
+  color: var(--color-dark-anchor);
+}
+
+.summary-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.summary-list dt {
+  font-weight: 600;
+}
+
+.summary-list dd {
+  margin: 0;
+}
+
+.inline-list {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.form-panel {
+  border: 1px solid var(--color-dark-anchor);
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: var(--color-neutral);
+}
+
+.grand-total {
+  font-weight: 700;
+  color: var(--color-dark-anchor);
+}

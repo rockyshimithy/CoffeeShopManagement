@@ -63,9 +63,73 @@ jobs:
           docker ps -a
           docker logs mongo || true
           exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: uv run pytest
         env:
           MONGO_URI: mongodb://127.0.0.1:27017/?directConnection=true
+
+  management:
+    runs-on: ubuntu-24.04
+    env:
+      MONGO_URI: mongodb://127.0.0.1:27017/?directConnection=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontends/management/package-lock.json
+      - run: npm ci
+        working-directory: frontends/management
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontends/management
+      - name: Start MongoDB as a single node replica set
+        run: |
+          docker run -d --name mongo --publish 27017:27017 \
+            --ulimit nofile=64000:64000 \
+            mongo:8.0 --replSet rs0 --bind_ip_all
+      - name: Initiate the replica set
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null; then
+              exec 3>&-
+              echo "mongod is listening"
+              break
+            fi
+            sleep 1
+          done
+          for attempt in $(seq 1 30); do
+            if docker exec mongo mongosh --quiet \
+              --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -q true; then
+              echo "replica set primary is ready"
+              exit 0
+            fi
+            docker exec mongo mongosh --quiet \
+              --eval 'try { rs.initiate({_id: "rs0", members: [{_id: 0, host: "127.0.0.1:27017"}]}) } catch (e) {}' \
+              || true
+            sleep 2
+          done
+          echo "replica set did not become writable" >&2
+          docker ps -a
+          docker logs mongo || true
+          exit 1
+      - name: Migrate the e2e database
+        run: MONGO_DB=coffeeshop_e2e uv run python backend/manage.py migrate
+      - name: Create the e2e admin
+        run: >-
+          MONGO_DB=coffeeshop_e2e uv run python backend/manage.py create_admin
+          --email e2e-admin@example.com --password e2e-password-123
+      - name: Build the management site
+        run: MANAGEMENT_API_ORIGIN=http://127.0.0.1:8000 npm run build
+        working-directory: frontends/management
+      - run: npm test
+        working-directory: frontends/management
 
   cafe:
     runs-on: ubuntu-slim

@@ -45,3 +45,9 @@ media/
 # 3D cafe static site
 frontends/3d-cafe/node_modules/
 frontends/3d-cafe/dist/
+
+# Management frontend
+frontends/management/node_modules/
+frontends/management/dist/
+frontends/management/test-results/
+frontends/management/playwright-report/

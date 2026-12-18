@@ -1,0 +1,15 @@
+/*
+ * Canonical design token file (decision 45).
+ *
+ * This is the single source of truth for the six palette colour roles.
+ * Management markup, styles, and scripts reference these variables through
+ * var(--color-*) and never hold raw colour values.
+ */
+:root {
+  --color-primary: #F5B7A6;
+  --color-secondary: #A9B88C;
+  --color-dark-anchor: #3F4A32;
+  --color-neutral: #FBF6EE;
+  --color-text: #3A2A20;
+  --color-accent: #C96F4A;
+}
