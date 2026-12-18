@@ -38,15 +38,21 @@ and stores, and start Django with the management origin allowed by CORS:
 
 ```bash
 docker compose up -d mongo
-uv run python backend/manage.py migrate
-make admin EMAIL=owner@example.com PASSWORD=change-me-now
-uv run python backend/manage.py populate_shop --email owner@example.com
-CORS_ALLOWED_ORIGINS=http://127.0.0.1:4173 make run-dev
+MONGO_DB=coffeeshop_quickstart uv run python backend/manage.py migrate
+MONGO_DB=coffeeshop_quickstart make admin EMAIL=owner@example.com PASSWORD=change-me-now
+MONGO_DB=coffeeshop_quickstart uv run python backend/manage.py populate_shop --email owner@example.com
+MONGO_DB=coffeeshop_quickstart CORS_ALLOWED_ORIGINS=http://127.0.0.1:4173 \
+  TOKEN_ACCESS_LIFETIME_SECONDS=10 AUTH_LOGIN_THROTTLE_RATE=1000/min \
+  AUTH_REFRESH_THROTTLE_RATE=1000/min make run-dev
 ```
 
 Expected: the API is reachable at `http://127.0.0.1:8000/`. `populate_shop` creates the sample
-stores and online catalogue. A fresh database is expected; if the admin already exists, use its
-credentials instead.
+stores and online catalogue. `MONGO_DB=coffeeshop_quickstart` keeps the walkthrough data out of
+the default `coffeeshop` database and the `coffeeshop_e2e` suite database, so a fresh database is
+expected; if the admin already exists, use its credentials instead.
+`TOKEN_ACCESS_LIFETIME_SECONDS=10` makes the renewal check in step 3 observable after 10 seconds,
+and the two throttle rates keep the manual walkthrough away from the sign in and renewal limits.
+Step 5 uses the same values for its automated API.
 
 ## 2. Walk the signed-in flows
 
@@ -81,10 +87,9 @@ Open `http://127.0.0.1:4173/` in a current browser.
 2. Inspect local storage in the browser. Expected: only `management.session.v1` with
    `refreshToken` and `epoch`; the access token is not present in local storage or session
    storage and does not appear in the URL, page text, or console.
-3. Wait for the access token lifetime to pass (or run the API with
-   `TOKEN_ACCESS_LIFETIME_SECONDS=10` (10 seconds) for this check) and perform an action in two
-   tabs at once. Expected: one
-   renewal request completes and both tabs continue without a sign-out.
+3. Wait for the 10 second access token lifetime set in step 1 to pass, then perform an action in
+   two tabs at once. Expected: one renewal request completes and both tabs continue without a
+   sign-out.
 4. Create or edit a product, employee, account, store, or stock note so its name contains
    markup characters, for example `<b>Test</b>` and a script-shaped string. Expected: every
    screen shows the characters literally and no element or script runs.
@@ -110,6 +115,9 @@ In the browser developer tools:
 ## 5. Run the automated browser suite
 
 The suite uses a separate database and starts its own API and static server through Playwright.
+Stop the static server and Django server from step 1 first. Outside CI, `playwright.config.js`
+sets `reuseExistingServer: true`, so a running manual server on port 4173 or 8000 is reused and
+the suite would read the manual database while `tests/global-setup.js` resets `coffeeshop_e2e`.
 Start MongoDB first, then:
 
 ```bash
