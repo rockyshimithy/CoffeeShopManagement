@@ -10,6 +10,7 @@ const WEB_ORIGIN = "http://127.0.0.1:4173";
 
 export default defineConfig({
   testDir: "./tests",
+  globalSetup: "./tests/global-setup.js",
   outputDir: "./test-results",
   fullyParallel: false,
   workers: 1,
